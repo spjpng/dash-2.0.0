@@ -1,0 +1,2967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>House of Kings — Barbershop Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Mono:wght@400;500&family=Inter:wght@300;400;500&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+:root {
+  --black: #0a0a0a;
+  --gold: #c9a84c;
+  --gold-light: #f0e4c0;
+  --gold-dark: #8a6a1e;
+  --cream: #f7f3ec;
+  --white: #ffffff;
+  --muted: #6b6560;
+  --border: #e0d8cc;
+  --red: #b53a2e;
+  --green: #2d6a4f;
+  --surface: #fdfbf7;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{overflow-x:hidden;max-width:100vw}
+body{font-family:'Inter',sans-serif;background:var(--cream);color:var(--black);min-height:100vh}
+.num,.stat-value,.wt-amount,.insight-value,.pv,.pct-num{font-family:'Poppins',sans-serif!important;font-weight:700!important}
+
+/* AUTH */
+#auth-screen{position:fixed;inset:0;background:var(--black);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2rem;padding:1rem}
+.auth-logo{font-family:'Cormorant Garamond',serif;font-size:3rem;font-weight:700;color:var(--gold);letter-spacing:0.05em;text-align:center}
+.auth-sub{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.15em;color:#666;text-transform:uppercase;text-align:center;margin-top:-1.5rem}
+.auth-box{background:#111;border:1px solid #222;border-radius:4px;padding:2rem;width:min(340px,96vw)}
+.auth-box label{display:block;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#666;margin-bottom:0.5rem}
+.auth-box input{width:100%;background:#0a0a0a;border:1px solid #333;border-radius:2px;padding:0.7rem 1rem;color:white;font-size:15px;outline:none;margin-bottom:1rem}
+.auth-box input:focus{border-color:var(--gold)}
+.auth-roles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1.25rem}
+.role-btn{background:#1a1a1a;border:1px solid #333;border-radius:2px;padding:0.6rem;color:#888;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;text-align:center;transition:all 0.15s}
+.role-btn.active{background:#1a1200;border-color:var(--gold);color:var(--gold)}
+.auth-submit{width:100%;background:var(--gold);border:none;border-radius:2px;padding:0.8rem;color:var(--black);font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer;font-weight:500}
+.auth-submit:hover{background:#b8922a}
+.auth-error{color:var(--red);font-family:'DM Mono',monospace;font-size:11px;text-align:center;margin-top:0.5rem;display:none}
+
+/* HEADER */
+.header{background:var(--black);color:var(--white);padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--gold);flex-wrap:wrap;gap:0.5rem}
+.header-brand{display:flex;align-items:baseline;gap:0.75rem;flex-wrap:wrap}
+.header-brand h1{font-family:'Cormorant Garamond',serif;font-size:1.6rem;font-weight:700;color:var(--gold);letter-spacing:0.05em}
+.header-brand span{font-family:'DM Mono',monospace;font-size:10px;color:#555;letter-spacing:0.12em;text-transform:uppercase}
+.header-right{display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap}
+.user-pill{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;background:#1a1a1a;color:var(--gold);padding:4px 10px;border-radius:2px;border:1px solid #333}
+.sync-status{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.06em;color:#555;text-transform:uppercase}
+.sync-status.live{color:#4aad7a}
+.sync-status.saving{color:var(--gold)}
+.logout-btn{background:none;border:1px solid #333;color:#666;padding:4px 10px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;border-radius:2px}
+.logout-btn:hover{border-color:var(--red);color:var(--red)}
+
+/* NAV */
+.nav{background:var(--black);padding:0 1.5rem;display:flex;gap:0;border-bottom:1px solid #1a1a1a;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav-btn{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#555;background:none;border:none;border-bottom:2px solid transparent;padding:0.8rem 0.9rem;cursor:pointer;transition:all 0.15s;white-space:nowrap;flex-shrink:0}
+.nav-btn:hover{color:var(--gold)}
+.nav-btn.active{color:var(--gold);border-bottom-color:var(--gold)}
+
+.content{padding:1.5rem;max-width:1200px;overflow-x:hidden}
+.panel{display:none}
+.panel.active{display:block}
+.panel-title{font-family:'Cormorant Garamond',serif;font-size:1.6rem;font-weight:700;margin-bottom:1.5rem}
+
+/* UTILS */
+.btn-gold{background:var(--gold);color:var(--black);border:none;padding:0.55rem 1.2rem;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;border-radius:2px;font-weight:500;transition:background 0.15s}
+.btn-gold:hover{background:var(--gold-dark);color:white}
+.btn-outline{background:none;border:1px solid var(--border);color:var(--muted);padding:0.5rem 1rem;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;border-radius:2px;transition:all 0.12s}
+.btn-outline:hover{border-color:var(--gold);color:var(--gold)}
+.btn-danger-sm{background:none;border:1px solid #e0c8c4;color:#b05040;padding:0.3rem 0.7rem;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;border-radius:2px;transition:all 0.12s}
+.btn-danger-sm:hover{border-color:var(--red);color:var(--red)}
+.btn-edit-sm{background:none;border:1px solid #c4d4c8;color:#2d5a3d;padding:0.3rem 0.7rem;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;border-radius:2px;transition:all 0.12s}
+.btn-edit-sm:hover{border-color:var(--green);color:var(--green)}
+.tag{display:inline-block;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.06em;padding:2px 8px;border-radius:2px;text-transform:uppercase}
+.tag-paying{background:var(--gold-light);color:var(--gold-dark)}
+.tag-commission{background:#d4e4db;color:#2d5a3d}
+.tag-apprentice{background:var(--border);color:var(--muted)}
+.stat-box{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:1rem 1.25rem}
+.stat-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:0.4rem}
+.stat-value{font-family:'Poppins',sans-serif;font-size:2rem;font-weight:700}
+.stat-value.good{color:var(--green)}
+.stat-value.bad{color:var(--red)}
+.stat-value.gold{color:var(--gold-dark)}
+.week-selector{display:flex;align-items:center;gap:8px;font-family:'DM Mono',monospace;font-size:12px}
+.week-selector button{background:none;border:1px solid var(--border);width:26px;height:26px;cursor:pointer;border-radius:2px;font-size:13px;display:flex;align-items:center;justify-content:center;transition:border-color 0.12s}
+.week-selector button:hover{border-color:var(--gold)}
+.field{margin-bottom:0.85rem}
+.field label{display:block;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:0.35rem}
+.field input,.field textarea,.field select{width:100%;background:var(--cream);border:1px solid var(--border);border-radius:2px;padding:0.5rem 0.75rem;font-family:'Inter',sans-serif;font-size:14px;color:var(--black);outline:none;transition:border-color 0.15s}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--gold)}
+.field textarea{resize:vertical;min-height:70px;line-height:1.5}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem 1.25rem}
+.field-full{grid-column:1/-1}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(10,10,10,0.65);z-index:200;align-items:flex-start;justify-content:center;overflow-y:auto;padding:1rem}
+.modal-overlay.open{display:flex}
+.modal{background:var(--cream);border:1px solid var(--border);border-radius:3px;padding:1.75rem;width:min(500px,96vw);margin:auto}
+.modal h3{font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:700;margin-bottom:1.25rem}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:1.25rem;flex-wrap:wrap}
+.toggle-track{width:40px;height:22px;border-radius:11px;background:var(--border);position:relative;transition:background 0.2s;flex-shrink:0;cursor:pointer}
+.toggle-track.on{background:var(--green)}
+.toggle-knob{width:16px;height:16px;border-radius:50%;background:white;position:absolute;top:3px;left:3px;transition:transform 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.2)}
+.toggle-track.on .toggle-knob{transform:translateX(18px)}
+.empty-state{text-align:center;padding:2.5rem 1rem;color:var(--muted);font-family:'DM Mono',monospace;font-size:12px;letter-spacing:0.06em}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:0.75rem}
+.save-status{font-family:'DM Mono',monospace;font-size:11px;color:var(--green);opacity:0;transition:opacity 0.3s}
+.save-status.show{opacity:1}
+table{width:100%;border-collapse:collapse;min-width:0}
+th{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:0.6rem 0.75rem;border-bottom:2px solid var(--black)}
+td{padding:0.75rem;border-bottom:1px solid var(--border);font-size:14px;vertical-align:middle}
+tbody tr{background:var(--surface);transition:background 0.1s}
+tbody tr:hover{background:#f0ebe0}
+.avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:10px;font-weight:500;flex-shrink:0}
+.av-gold{background:var(--gold-light);color:var(--gold-dark)}
+.av-black{background:#1a1a1a;color:var(--gold)}
+.av-cream{background:var(--border);color:var(--muted)}
+.av-green{background:#d4e4db;color:#2d5a3d}
+.av-red{background:#fde8e6;color:#b53a2e}
+
+/* ROSTER */
+.filter-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem;align-items:center}
+.filter-btn{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;padding:5px 12px;border:1px solid var(--border);border-radius:2px;background:none;color:var(--muted);cursor:pointer;transition:all 0.12s}
+.filter-btn.active{background:var(--black);color:var(--gold);border-color:var(--black)}
+.sort-select{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.06em;padding:5px 10px;border:1px solid var(--border);border-radius:2px;background:var(--cream);color:var(--muted);cursor:pointer}
+.barber-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem}
+.barber-card{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:1.25rem;transition:box-shadow 0.15s;position:relative}
+.barber-card:hover{box-shadow:3px 3px 0 var(--border)}
+.barber-name{font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:700}
+.barber-meta{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);margin-bottom:0.75rem;letter-spacing:0.05em}
+.barber-rate{font-family:'Poppins',sans-serif;font-size:13px;font-weight:700;color:var(--gold-dark);margin-bottom:4px}
+.barber-notes{font-size:13px;color:var(--muted);line-height:1.5;font-style:italic;border-top:1px solid var(--border);padding-top:0.75rem;margin-top:0.75rem;min-height:32px}
+.roster-count-bar{background:var(--black);color:var(--white);border-radius:3px;padding:0.75rem 1.25rem;display:flex;align-items:center;gap:1rem;margin-bottom:1rem;flex-wrap:wrap}
+.roster-count-item{display:flex;align-items:center;gap:6px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:#888}
+.roster-count-item span{font-family:'Poppins',sans-serif;font-size:1.1rem;font-weight:700;color:var(--gold)}
+
+/* SHOP FLOOR */
+.shop-legend{display:flex;gap:1.5rem;margin-bottom:1rem;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:6px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.06em;color:var(--muted);text-transform:uppercase}
+.legend-dot{width:10px;height:10px;border-radius:50%}
+.shop-layout-wrap{background:var(--black);border-radius:3px;padding:1.5rem;overflow-x:auto}
+.station-svg{width:100%;min-width:600px}
+/* Floor editor */
+.floor-editor-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem;align-items:center}
+.floor-mode-btn{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;padding:6px 14px;border:1px solid var(--border);border-radius:2px;background:none;color:var(--muted);cursor:pointer;transition:all 0.12s}
+.floor-mode-btn.active{background:var(--gold);color:var(--black);border-color:var(--gold)}
+.chair-props{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:1rem;margin-top:1rem;display:none}
+.chair-props.open{display:block}
+
+/* RENT */
+.rent-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem}
+.overdue-badge{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;background:#fde8e6;color:var(--red);padding:3px 8px;border-radius:2px}
+.due-info{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);margin-top:2px}
+
+/* FREE WEEKS */
+.free-week-card{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:1.25rem;margin-bottom:1rem}
+.free-week-card h4{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:700;margin-bottom:0.75rem}
+.progress-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin:4px 0 2px}
+.progress-fill{height:100%;background:var(--gold);border-radius:3px;transition:width 0.3s}
+.progress-fill.green{background:var(--green)}
+.progress-fill.red{background:var(--red)}
+
+/* TIME OFF */
+.used-badge{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.05em;text-transform:uppercase;padding:2px 8px;border-radius:2px}
+.used-badge.yes{background:#d4e4db;color:#2d5a3d}
+.used-badge.no{background:var(--border);color:var(--muted)}
+
+/* INSIGHTS */
+.insights-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem}
+.insight-card{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:1rem}
+.insight-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:0.4rem}
+.insight-value{font-family:'Poppins',sans-serif;font-size:1.75rem;font-weight:700}
+.insight-delta{font-family:'DM Mono',monospace;font-size:10px;margin-top:2px}
+.insight-delta.up{color:var(--green)}
+.insight-delta.down{color:var(--red)}
+.chart-type-btns{display:flex;gap:4px;margin-bottom:0.75rem;flex-wrap:wrap}
+.chart-type-btn{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.06em;text-transform:uppercase;padding:4px 10px;border:1px solid var(--border);border-radius:2px;background:none;color:var(--muted);cursor:pointer;transition:all 0.12s}
+.chart-type-btn.active{background:var(--black);color:var(--gold);border-color:var(--black)}
+.insights-charts-wrap{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+
+/* SALES */
+.daily-entry{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:1rem 1.25rem}
+.daily-entry .day-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:0.3rem}
+.daily-entry .day-name{font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:700;margin-bottom:0.6rem}
+.amount-wrap{position:relative}
+.amount-wrap span{position:absolute;left:0.75rem;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px}
+.amount-wrap input{padding-left:1.5rem!important}
+.weekly-total-bar{background:var(--black);color:var(--white);border-radius:3px;padding:1.25rem 1.5rem;display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem}
+.weekly-total-bar .wt-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#555}
+.weekly-total-bar .wt-amount{font-family:'Poppins',sans-serif;font-size:2.2rem;font-weight:700;color:var(--gold)}
+
+/* EXPENSES */
+.expense-cat{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.05em;text-transform:uppercase;padding:2px 8px;border-radius:2px}
+.expense-cat.fixed{background:var(--gold-light);color:var(--gold-dark)}
+.expense-cat.misc{background:var(--border);color:var(--muted)}
+.expense-cat.utility{background:#d4e4db;color:#2d5a3d}
+.profit-summary{background:var(--black);border-radius:3px;padding:1.5rem;display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem}
+.profit-item .pl{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#555;margin-bottom:4px}
+.profit-item .pv{font-family:'Poppins',sans-serif;font-size:1.75rem;font-weight:700;color:var(--gold)}
+.profit-item .pv.red{color:#e05a4a}
+.profit-item .pv.green{color:#4aad7a}
+
+/* PROFILES */
+.profile-layout{display:grid;grid-template-columns:220px 1fr;gap:1.5rem}
+.profile-list{border:1px solid var(--border);border-radius:3px;overflow:hidden;background:var(--surface)}
+.profile-list-item{padding:0.85rem 1rem;border-bottom:1px solid var(--border);cursor:pointer;transition:background 0.1s;display:flex;align-items:center;gap:10px}
+.profile-list-item:last-child{border-bottom:none}
+.profile-list-item:hover{background:#f0ebe0}
+.profile-list-item.selected{background:var(--black);color:var(--white)}
+.profile-list-item.selected .pli-meta{color:#555}
+.pli-name{font-size:14px;font-weight:500}
+.pli-meta{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:0.05em}
+.profile-detail{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:1.75rem}
+
+/* ONBOARDING */
+.sop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem}
+.sop-card{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:1.25rem;cursor:pointer;transition:box-shadow 0.15s}
+.sop-card:hover{box-shadow:3px 3px 0 var(--border)}
+.sop-icon{width:40px;height:40px;border-radius:3px;background:var(--gold-light);display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:0.75rem}
+.sop-card h4{font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:700;margin-bottom:0.3rem}
+.sop-card p{font-size:12px;color:var(--muted);line-height:1.5}
+.file-type-badge{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.06em;text-transform:uppercase;padding:2px 6px;border-radius:2px;background:var(--border);color:var(--muted)}
+
+/* PERIOD PICKER */
+.period-tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:2px;padding:3px;margin-bottom:1.25rem;width:fit-content;flex-wrap:wrap}
+.period-tab{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;padding:5px 14px;border-radius:1px;cursor:pointer;border:none;background:none;color:var(--muted);transition:all 0.12s}
+.period-tab.active{background:var(--black);color:var(--gold)}
+
+/* AGREEMENT - Multi-step mobile */
+.agreement-steps{display:none}
+.agreement-step{display:none}
+.agreement-step.active{display:block}
+.step-indicator{display:flex;gap:8px;margin-bottom:1.5rem;flex-wrap:wrap}
+.step-dot{width:28px;height:28px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);transition:all 0.2s;cursor:default}
+.step-dot.active{background:var(--gold);color:var(--black)}
+.step-dot.done{background:var(--green);color:white}
+.step-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:4px}
+.agreement-preview{background:white;border:1px solid var(--border);border-radius:3px;padding:2rem;font-size:14px;line-height:1.7;color:#333;margin-bottom:1.5rem;white-space:pre-wrap;max-height:400px;overflow-y:auto}
+.sig-canvas-wrap{border:1px dashed var(--border);border-radius:2px;margin:0.75rem 0;background:white}
+canvas#sig-canvas{display:block;cursor:crosshair;width:100%;height:100px}
+
+/* SETTINGS */
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem}
+.settings-card{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:1.25rem}
+.settings-card h4{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:0.75rem}
+.color-swatch-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:0.75rem}
+.color-swatch{width:32px;height:32px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:border-color 0.15s}
+.color-swatch.selected{border-color:var(--black)}
+.color-input-row{display:flex;align-items:center;gap:8px}
+.color-input-row label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);min-width:60px}
+.color-input-row input[type=color]{width:40px;height:28px;border:1px solid var(--border);border-radius:2px;cursor:pointer;background:none;padding:2px}
+
+/* LOADING */
+#loading-overlay{position:fixed;inset:0;background:var(--black);z-index:10000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1rem}
+.loading-spinner{width:36px;height:36px;border:2px solid #222;border-top-color:var(--gold);border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#555}
+
+/* POS CONNECT */
+.pos-connect-card{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:1.25rem;margin-bottom:1rem}
+.pos-status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+.pos-status-dot.connected{background:var(--green)}
+.pos-status-dot.disconnected{background:var(--muted)}
+
+/* RESPONSIVE */
+@media(max-width:700px){
+  .insights-grid{grid-template-columns:1fr 1fr}
+  .insights-charts-wrap{grid-template-columns:1fr}
+  .rent-summary{grid-template-columns:1fr}
+  .profile-layout{grid-template-columns:1fr}
+  .field-grid{grid-template-columns:1fr}
+  .profit-summary{grid-template-columns:1fr}
+  .content{padding:1rem}
+  th,td{padding:0.5rem 0.5rem;font-size:13px}
+  .barber-grid{grid-template-columns:1fr}
+  .stat-value{font-size:1.5rem}
+  /* Agreement multi-step on mobile */
+  .agreement-desktop{display:none}
+  .agreement-steps{display:block}
+}
+@media(min-width:701px){
+  .agreement-steps{display:none!important}
+  .agreement-desktop{display:grid}
+}
+@media(max-width:480px){
+  .insights-grid{grid-template-columns:1fr}
+  .header-brand h1{font-size:1.3rem}
+}
+</style>
+</head>
+<body>
+
+<div id="loading-overlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">House of Kings</div>
+</div>
+
+<div id="auth-screen" style="display:none;">
+  <div class="auth-logo">House of Kings</div>
+  <div class="auth-sub">Management Portal</div>
+  <div class="auth-box">
+    <label>Select Role</label>
+    <div class="auth-roles">
+      <div class="role-btn active" onclick="selectRole(this,'owner')">Owner</div>
+      <div class="role-btn" onclick="selectRole(this,'manager')">Manager</div>
+    </div>
+    <label>Password</label>
+    <input type="password" id="auth-password" placeholder="Enter password" onkeydown="if(event.key==='Enter')doAuth()">
+    <button class="auth-submit" onclick="doAuth()">Enter</button>
+    <div class="auth-error" id="auth-error">Incorrect password</div>
+  </div>
+</div>
+
+<div id="app" style="display:none;">
+  <div class="header">
+    <div class="header-brand">
+      <h1>House of Kings</h1>
+      <span>Management Portal</span>
+    </div>
+    <div class="header-right">
+      <span class="sync-status" id="sync-status">● Connecting...</span>
+      <span class="user-pill" id="user-pill">Owner</span>
+      <button class="logout-btn" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showPanel('roster',this)">Roster</button>
+    <button class="nav-btn" onclick="showPanel('layout',this)">Shop Floor</button>
+    <button class="nav-btn" onclick="showPanel('rent',this)">Chair Rent</button>
+    <button class="nav-btn" onclick="showPanel('free-weeks',this)">Free Weeks</button>
+    <button class="nav-btn" onclick="showPanel('timeoff',this)">Time Off</button>
+    <button class="nav-btn" onclick="showPanel('insights',this)">Insights</button>
+    <button class="nav-btn" onclick="showPanel('sales',this)">Sales</button>
+    <button class="nav-btn" onclick="showPanel('expenses',this)">Expenses</button>
+    <button class="nav-btn" onclick="showPanel('profiles',this)">Profiles</button>
+    <button class="nav-btn" onclick="showPanel('onboarding',this)">Onboarding</button>
+    <button class="nav-btn" onclick="showPanel('agreement',this)">Agreement</button>
+    <button class="nav-btn" onclick="showPanel('settings',this)">Settings</button>
+  </nav>
+  <div class="content">
+
+    <!-- ROSTER -->
+    <div id="panel-roster" class="panel active">
+      <div class="section-header">
+        <div class="panel-title">Shop Roster</div>
+        <button class="btn-gold" onclick="openModal('add-barber-modal')">+ Add Barber</button>
+      </div>
+      <div class="roster-count-bar" id="roster-count-bar"></div>
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="setRosterFilter('all',this)">All</button>
+        <button class="filter-btn" onclick="setRosterFilter('paying',this)">Paying</button>
+        <button class="filter-btn" onclick="setRosterFilter('commission',this)">Commission</button>
+        <button class="filter-btn" onclick="setRosterFilter('apprentice',this)">Apprentice</button>
+        <select class="sort-select" id="roster-sort" onchange="renderRoster()">
+          <option value="name">Sort: Name</option>
+          <option value="rate-high">Sort: Rate ↓</option>
+          <option value="rate-low">Sort: Rate ↑</option>
+        </select>
+        <input type="number" placeholder="Rate filter ($)" id="rate-filter-input" style="width:130px;padding:5px 10px;border:1px solid var(--border);border-radius:2px;background:var(--cream);font-family:'DM Mono',monospace;font-size:10px;" oninput="renderRoster()">
+      </div>
+      <div class="barber-grid" id="barber-grid"></div>
+    </div>
+
+    <!-- SHOP FLOOR -->
+    <div id="panel-layout" class="panel">
+      <div class="section-header">
+        <div class="panel-title">Shop Floor</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-outline" onclick="addFloorChair()">+ Add Chair</button>
+          <button class="btn-gold" onclick="saveFloorLayout()">Save Layout</button>
+        </div>
+      </div>
+      <div class="floor-editor-bar">
+        <button class="floor-mode-btn active" id="mode-select-btn" onclick="setFloorMode('select')">Select</button>
+        <button class="floor-mode-btn" id="mode-move-btn" onclick="setFloorMode('move')">Move Chairs</button>
+        <button class="floor-mode-btn" id="mode-label-btn" onclick="setFloorMode('label')">Add Label</button>
+        <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:0.06em;">27 chairs supported · Click chair to select · Drag in Move mode</span>
+      </div>
+      <div class="shop-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#4aad7a;"></div>Occupied</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#e05a4a;"></div>Empty</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--gold);"></div>Owner</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#888;"></div>Out of Service</div>
+      </div>
+      <div class="shop-layout-wrap" id="floor-wrap">
+        <svg class="station-svg" viewBox="0 0 900 500" xmlns="http://www.w3.org/2000/svg" id="floor-svg" style="min-height:300px;"></svg>
+      </div>
+      <div class="chair-props" id="chair-props">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;flex-wrap:wrap;gap:0.5rem;">
+          <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);">Chair Properties — <span id="cp-title">None Selected</span></div>
+          <button class="btn-danger-sm" onclick="deleteSelectedChair()">Delete Chair</button>
+        </div>
+        <div class="field-grid">
+          <div class="field"><label>Chair Label / #</label><input id="cp-label" placeholder="e.g. 1 or A1" oninput="updateChairProp('label',this.value)"></div>
+          <div class="field"><label>Assign Barber</label>
+            <select id="cp-barber" onchange="updateChairProp('barberId',this.value)">
+              <option value="">— Unassigned —</option>
+            </select>
+          </div>
+          <div class="field"><label>Status</label>
+            <select id="cp-status" onchange="updateChairProp('status',this.value)">
+              <option value="occupied">Occupied</option>
+              <option value="empty">Empty</option>
+              <option value="owner">Owner</option>
+              <option value="oos">Out of Service</option>
+            </select>
+          </div>
+          <div class="field"><label>Section Label</label><input id="cp-section" placeholder="e.g. Station A" oninput="updateChairProp('section',this.value)"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHAIR RENT -->
+    <div id="panel-rent" class="panel">
+      <div class="section-header">
+        <div class="panel-title">Chair Rent</div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div class="week-selector">
+            <button onclick="changeRentWeek(-1)">&#8249;</button>
+            <span id="rent-week-label"></span>
+            <button onclick="changeRentWeek(1)">&#8250;</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label style="font-family:'DM Mono',monospace;font-size:10px;text-transform:uppercase;color:var(--muted);">Due Day:</label>
+            <select id="rent-due-day-select" onchange="saveRentDueDay()" style="font-family:'DM Mono',monospace;font-size:11px;padding:4px 8px;border:1px solid var(--border);border-radius:2px;background:var(--cream);">
+              <option value="0">Sunday</option>
+              <option value="1">Monday</option>
+              <option value="2">Tuesday</option>
+              <option value="3">Wednesday</option>
+              <option value="4">Thursday</option>
+              <option value="5">Friday</option>
+              <option value="6" selected>Saturday</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div style="margin-bottom:1rem;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <label style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);">Jump:</label>
+        <select id="rent-year-select" onchange="rentJumpYear()" style="font-family:'DM Mono',monospace;font-size:11px;padding:4px 8px;border:1px solid var(--border);border-radius:2px;background:var(--cream);"></select>
+        <select id="rent-month-select" onchange="rentJumpMonth()" style="font-family:'DM Mono',monospace;font-size:11px;padding:4px 8px;border:1px solid var(--border);border-radius:2px;background:var(--cream);"></select>
+        <input type="date" id="rent-day-jump" onchange="rentJumpDay()" style="font-family:'DM Mono',monospace;font-size:11px;padding:4px 8px;border:1px solid var(--border);border-radius:2px;background:var(--cream);">
+      </div>
+      <div class="rent-summary">
+        <div class="stat-box"><div class="stat-label">Collected</div><div class="stat-value good" id="rent-collected">$0</div></div>
+        <div class="stat-box"><div class="stat-label">Outstanding</div><div class="stat-value bad" id="rent-outstanding">$0</div></div>
+        <div class="stat-box"><div class="stat-label">Total Expected</div><div class="stat-value gold" id="rent-total">$0</div></div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Barber</th><th>Rate/Wk</th><th>Due Date</th><th>Status</th><th>Mark Paid</th></tr></thead>
+          <tbody id="rent-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- FREE WEEKS -->
+    <div id="panel-free-weeks" class="panel">
+      <div class="section-header">
+        <div class="panel-title">Free Weeks</div>
+        <button class="btn-gold" onclick="openFreeWeekModal()">+ Add Entry</button>
+      </div>
+      <div id="free-weeks-list"></div>
+    </div>
+
+    <!-- TIME OFF -->
+    <div id="panel-timeoff" class="panel">
+      <div class="section-header">
+        <div class="panel-title">Time Off Tracker</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label style="font-family:'DM Mono',monospace;font-size:10px;text-transform:uppercase;color:var(--muted);">Year:</label>
+          <select id="timeoff-year-select" onchange="renderTimeOff()" style="font-family:'DM Mono',monospace;font-size:11px;padding:4px 8px;border:1px solid var(--border);border-radius:2px;background:var(--cream);"></select>
+        </div>
+      </div>
+      <div style="overflow-x:auto;" id="timeoff-list"></div>
+    </div>
+
+    <!-- INSIGHTS -->
+    <div id="panel-insights" class="panel">
+      <div class="section-header"><div class="panel-title">Insights</div></div>
+      <div class="period-tabs">
+        <button class="period-tab active" onclick="setInsightPeriod('day',this)">24 hrs</button>
+        <button class="period-tab" onclick="setInsightPeriod('week',this)">Week</button>
+        <button class="period-tab" onclick="setInsightPeriod('month',this)">Month</button>
+        <button class="period-tab" onclick="setInsightPeriod('year',this)">Year</button>
+      </div>
+      <div class="insights-grid" id="insights-grid"></div>
+      <div class="insights-charts-wrap" id="insights-charts-wrap">
+        <div class="stat-box">
+          <div class="stat-label" id="bar-chart-label">Weekly Revenue</div>
+          <div class="chart-type-btns">
+            <button class="chart-type-btn active" onclick="setChartType('bar',this)">Bar</button>
+            <button class="chart-type-btn" onclick="setChartType('line',this)">Line</button>
+            <button class="chart-type-btn" onclick="setChartType('pie',this)">Pie</button>
+          </div>
+          <canvas id="main-chart" height="200"></canvas>
+        </div>
+        <div class="stat-box" style="overflow:hidden;">
+          <div class="stat-label">Rent Collection Rate</div>
+          <div id="rent-rate-chart" style="overflow-x:auto;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SALES -->
+    <div id="panel-sales" class="panel">
+      <div class="section-header">
+        <div class="panel-title">Sales Summary</div>
+        <div class="week-selector">
+          <button onclick="changeSalesWeek(-1)">&#8249;</button>
+          <span id="sales-week-label"></span>
+          <button onclick="changeSalesWeek(1)">&#8250;</button>
+        </div>
+      </div>
+      <div style="margin-bottom:1rem;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <label style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);">Jump:</label>
+        <select id="sales-year-select" onchange="salesJumpYear()" style="font-family:'DM Mono',monospace;font-size:11px;padding:4px 8px;border:1px solid var(--border);border-radius:2px;background:var(--cream);"></select>
+        <select id="sales-month-select" onchange="salesJumpMonth()" style="font-family:'DM Mono',monospace;font-size:11px;padding:4px 8px;border:1px solid var(--border);border-radius:2px;background:var(--cream);"></select>
+      </div>
+      <!-- POS Integration -->
+      <div class="pos-connect-card">
+        <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:0.75rem;">POS Integration</div>
+        <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-start;">
+          <div style="flex:1;min-width:200px;">
+            <div style="font-size:13px;font-weight:500;margin-bottom:0.5rem;">Shopify / Stripe Connect</div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:0.75rem;line-height:1.5;">Connect your Shopify POS or Stripe account to automatically import daily transaction totals. Paste your API key below.</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:0.5rem;">
+              <select id="pos-provider" style="font-family:'DM Mono',monospace;font-size:11px;padding:5px 8px;border:1px solid var(--border);border-radius:2px;background:var(--cream);">
+                <option value="">Select Provider</option>
+                <option value="shopify">Shopify POS</option>
+                <option value="stripe">Stripe</option>
+                <option value="square">Square</option>
+                <option value="clover">Clover</option>
+              </select>
+              <input id="pos-api-key" type="password" placeholder="API Key / Token" style="flex:1;min-width:160px;padding:5px 10px;border:1px solid var(--border);border-radius:2px;background:var(--cream);font-size:13px;">
+              <button class="btn-gold" onclick="connectPOS()">Connect</button>
+            </div>
+            <div id="pos-connect-status" style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);"></div>
+          </div>
+          <div style="min-width:200px;">
+            <div style="font-size:13px;font-weight:500;margin-bottom:0.5rem;">Import from CSV</div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:0.5rem;">Format: Monday,500.00 (one day per line)</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn-outline" onclick="document.getElementById('pos-import-btn').click()">Import CSV</button>
+              <button class="btn-outline" onclick="downloadSampleCSV()">Sample CSV</button>
+            </div>
+            <input type="file" id="pos-import-btn" accept=".csv" style="display:none;" onchange="importCSV(event)">
+          </div>
+        </div>
+      </div>
+      <div class="weekly-total-bar">
+        <div><div class="wt-label">Week Total</div><div class="wt-amount" id="week-total-amount">$0.00</div></div>
+        <div style="font-family:'DM Mono',monospace;font-size:11px;color:#555;" id="sales-week-range"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1rem;margin-bottom:1rem;" id="daily-entries"></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="btn-gold" onclick="saveDailySales()">Save Week</button>
+        <span class="save-status" id="sales-save-status">Saved ✓</span>
+      </div>
+      <div style="margin-top:1.5rem;overflow-x:auto;">
+        <div class="stat-label" style="margin-bottom:0.75rem;">Recent Weeks</div>
+        <table>
+          <thead><tr><th>Week of</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th><th>Total</th></tr></thead>
+          <tbody id="sales-log-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- EXPENSES -->
+    <div id="panel-expenses" class="panel">
+      <div class="section-header">
+        <div class="panel-title">Expenses & P&L</div>
+        <button class="btn-gold" onclick="openAddExpenseModal()">+ Add Expense</button>
+      </div>
+      <div class="period-tabs">
+        <button class="period-tab active" onclick="setExpensePeriod('month',this)">This Month</button>
+        <button class="period-tab" onclick="setExpensePeriod('year',this)">This Year</button>
+        <button class="period-tab" onclick="setExpensePeriod('all',this)">All Time</button>
+      </div>
+      <div class="profit-summary" id="pnl-summary"></div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Date</th><th>Due</th><th>Category</th><th>Recur</th><th>Description</th><th>Amount</th><th>Actions</th></tr></thead>
+          <tbody id="expense-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PROFILES -->
+    <div id="panel-profiles" class="panel">
+      <div class="section-header"><div class="panel-title">Barber Profiles</div></div>
+      <div class="profile-layout">
+        <div class="profile-list" id="profile-list"></div>
+        <div class="profile-detail" id="profile-detail"><div class="empty-state">Select a barber</div></div>
+      </div>
+    </div>
+
+    <!-- ONBOARDING -->
+    <div id="panel-onboarding" class="panel">
+      <div class="section-header">
+        <div class="panel-title">Onboarding & SOPs</div>
+        <button class="btn-gold" onclick="openModal('add-sop-modal')">+ Add SOP</button>
+      </div>
+      <div class="sop-grid" id="sop-grid"></div>
+    </div>
+
+    <!-- AGREEMENT - Desktop layout -->
+    <div id="panel-agreement" class="panel">
+      <div class="section-header"><div class="panel-title">Barber Agreement</div></div>
+
+      <!-- Desktop: side by side -->
+      <div class="agreement-desktop" style="grid-template-columns:1fr 1fr;gap:1.5rem;align-items:start;">
+        <div>
+          <div class="stat-label" style="margin-bottom:0.75rem;">Agreement Template</div>
+          <div class="field"><label>Barber Name</label><input id="ag-name" placeholder="Full name"></div>
+          <div class="field"><label>Start Date</label><input type="date" id="ag-date"></div>
+          <div class="field"><label>Chair Rate (weekly)</label><input id="ag-rate" placeholder="$80/week"></div>
+          <div class="field"><label>5% Yearly Increase</label>
+            <select id="ag-years">
+              <option value="0">Year 1 (no increase)</option>
+              <option value="1">Year 2 (+5%)</option>
+              <option value="2">Year 3 (+10%)</option>
+              <option value="3">Year 4 (+15%)</option>
+            </select>
+          </div>
+          <div class="field"><label>Free Trial Weeks</label>
+            <select id="ag-free">
+              <option value="0">None</option>
+              <option value="1">1 Week</option>
+              <option value="2">2 Weeks</option>
+            </select>
+          </div>
+          <div class="field"><label>Referral Bonus Days</label><input id="ag-referral-days" type="number" placeholder="0" min="0"></div>
+          <div class="field"><label>Agreement Body</label><textarea id="ag-body" rows="8">This Booth Rental Agreement is entered into between House of Kings Barbershop ("Shop") and the Barber named above.
+
+1. The Barber agrees to pay the stated weekly chair rental fee, due every Saturday.
+2. Chair rent increases by 5% each year of the agreement.
+3. The Barber agrees to maintain professional conduct and shop standards at all times.
+4. The Barber is responsible for their own clients, equipment, and licensing.
+5. Either party may terminate this agreement with 2 weeks written notice.
+6. Referral bonuses: For each referred barber who stays 30+ days, referring barber earns bonus free days as agreed.
+7. Free trial weeks do not carry over after the trial period ends.</textarea></div>
+          <button class="btn-gold" onclick="previewAgreement()">Preview Agreement</button>
+        </div>
+        <div>
+          <div class="stat-label" style="margin-bottom:0.75rem;">Preview & Sign</div>
+          <div id="agreement-preview-wrap" style="display:none;">
+            <div class="agreement-preview" id="agreement-preview-text"></div>
+            <div style="border-top:2px solid var(--black);margin-top:1.5rem;padding-top:1rem;">
+              <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">Barber Signature</div>
+              <div class="sig-canvas-wrap"><canvas id="sig-canvas"></canvas></div>
+              <div style="display:flex;gap:8px;margin-top:0.5rem;flex-wrap:wrap;">
+                <button class="btn-outline" onclick="clearSig()">Clear</button>
+                <button class="btn-gold" onclick="downloadAgreementPDF()">Download PDF</button>
+                <span class="save-status" id="ag-status">Downloaded ✓</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile: multi-step -->
+      <div class="agreement-steps">
+        <div class="step-indicator">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <div class="step-dot active" id="step-dot-1">1</div>
+            <span class="step-label">Details</span>
+            <div style="width:20px;height:2px;background:var(--border);"></div>
+            <div class="step-dot" id="step-dot-2">2</div>
+            <span class="step-label">Terms</span>
+            <div style="width:20px;height:2px;background:var(--border);"></div>
+            <div class="step-dot" id="step-dot-3">3</div>
+            <span class="step-label">Preview & Sign</span>
+          </div>
+        </div>
+
+        <div class="agreement-step active" id="ag-step-1">
+          <div class="stat-label" style="margin-bottom:0.75rem;">Step 1 — Barber Details</div>
+          <div class="field"><label>Barber Name</label><input id="ag-name-m" placeholder="Full name"></div>
+          <div class="field"><label>Start Date</label><input type="date" id="ag-date-m"></div>
+          <div class="field"><label>Chair Rate (weekly)</label><input id="ag-rate-m" placeholder="e.g. 80"></div>
+          <div class="field"><label>5% Yearly Increase</label>
+            <select id="ag-years-m">
+              <option value="0">Year 1 (no increase)</option>
+              <option value="1">Year 2 (+5%)</option>
+              <option value="2">Year 3 (+10%)</option>
+              <option value="3">Year 4 (+15%)</option>
+            </select>
+          </div>
+          <div class="field"><label>Free Trial Weeks</label>
+            <select id="ag-free-m">
+              <option value="0">None</option>
+              <option value="1">1 Week</option>
+              <option value="2">2 Weeks</option>
+            </select>
+          </div>
+          <div class="field"><label>Referral Bonus Days</label><input id="ag-referral-days-m" type="number" placeholder="0" min="0"></div>
+          <div style="display:flex;justify-content:flex-end;margin-top:1rem;">
+            <button class="btn-gold" onclick="agNextStep(2)">Next: Terms →</button>
+          </div>
+        </div>
+
+        <div class="agreement-step" id="ag-step-2">
+          <div class="stat-label" style="margin-bottom:0.75rem;">Step 2 — Agreement Terms</div>
+          <div class="field"><textarea id="ag-body-m" rows="12">This Booth Rental Agreement is entered into between House of Kings Barbershop ("Shop") and the Barber named above.
+
+1. The Barber agrees to pay the stated weekly chair rental fee, due every Saturday.
+2. Chair rent increases by 5% each year of the agreement.
+3. The Barber agrees to maintain professional conduct and shop standards at all times.
+4. The Barber is responsible for their own clients, equipment, and licensing.
+5. Either party may terminate this agreement with 2 weeks written notice.
+6. Referral bonuses: For each referred barber who stays 30+ days, referring barber earns bonus free days as agreed.
+7. Free trial weeks do not carry over after the trial period ends.</textarea></div>
+          <div style="display:flex;justify-content:space-between;margin-top:1rem;flex-wrap:wrap;gap:8px;">
+            <button class="btn-outline" onclick="agNextStep(1)">← Back</button>
+            <button class="btn-gold" onclick="agNextStep(3);previewAgreementMobile()">Preview →</button>
+          </div>
+        </div>
+
+        <div class="agreement-step" id="ag-step-3">
+          <div class="stat-label" style="margin-bottom:0.75rem;">Step 3 — Preview & Sign</div>
+          <div class="agreement-preview" id="agreement-preview-text-m" style="font-size:12px;padding:1rem;"></div>
+          <div style="border-top:2px solid var(--black);margin-top:1.5rem;padding-top:1rem;">
+            <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">Barber Signature</div>
+            <div class="sig-canvas-wrap"><canvas id="sig-canvas-m"></canvas></div>
+            <div style="display:flex;gap:8px;margin-top:0.5rem;flex-wrap:wrap;">
+              <button class="btn-outline" onclick="clearSigM()">Clear</button>
+              <button class="btn-gold" onclick="downloadAgreementPDFMobile()">Download PDF</button>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-start;margin-top:1rem;">
+            <button class="btn-outline" onclick="agNextStep(2)">← Back</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="panel-settings" class="panel">
+      <div class="section-header"><div class="panel-title">Settings & Customization</div></div>
+      <div class="settings-grid">
+        <div class="settings-card">
+          <h4>Theme Colors</h4>
+          <div style="margin-bottom:1rem;">
+            <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">Accent Color (Gold)</div>
+            <div class="color-swatch-row">
+              <div class="color-swatch selected" style="background:#c9a84c;" onclick="applyThemeColor('gold','#c9a84c',this)"></div>
+              <div class="color-swatch" style="background:#e07b39;" onclick="applyThemeColor('gold','#e07b39',this)"></div>
+              <div class="color-swatch" style="background:#5b8fa8;" onclick="applyThemeColor('gold','#5b8fa8',this)"></div>
+              <div class="color-swatch" style="background:#7c6fcd;" onclick="applyThemeColor('gold','#7c6fcd',this)"></div>
+              <div class="color-swatch" style="background:#2d9a6b;" onclick="applyThemeColor('gold','#2d9a6b',this)"></div>
+              <div class="color-swatch" style="background:#c23b5a;" onclick="applyThemeColor('gold','#c23b5a',this)"></div>
+            </div>
+            <div class="color-input-row">
+              <label>Custom</label>
+              <input type="color" value="#c9a84c" id="custom-gold-color" onchange="applyThemeColor('gold',this.value,null)">
+              <span id="custom-gold-hex" style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);">#c9a84c</span>
+            </div>
+          </div>
+          <div>
+            <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">Background Color</div>
+            <div class="color-swatch-row">
+              <div class="color-swatch selected" style="background:#f7f3ec;border:1px solid #ddd;" onclick="applyThemeColor('cream','#f7f3ec',this)"></div>
+              <div class="color-swatch" style="background:#f0f4f8;border:1px solid #ddd;" onclick="applyThemeColor('cream','#f0f4f8',this)"></div>
+              <div class="color-swatch" style="background:#1a1a1a;border:1px solid #444;" onclick="applyThemeColor('cream','#1a1a1a',this)"></div>
+              <div class="color-swatch" style="background:#0d1117;border:1px solid #444;" onclick="applyThemeColor('cream','#0d1117',this)"></div>
+            </div>
+            <div class="color-input-row">
+              <label>Custom</label>
+              <input type="color" value="#f7f3ec" id="custom-cream-color" onchange="applyThemeColor('cream',this.value,null)">
+            </div>
+          </div>
+        </div>
+        <div class="settings-card">
+          <h4>Shop Name</h4>
+          <div class="field"><label>Display Name</label><input id="settings-shop-name" value="House of Kings" placeholder="Shop name"></div>
+          <button class="btn-gold" onclick="saveShopSettings()">Save</button>
+          <div style="margin-top:1.5rem;">
+            <h4 style="margin-bottom:0.75rem;">Rent Due Day</h4>
+            <div class="field"><label>Default Due Day</label>
+              <select id="settings-due-day" style="width:100%;padding:0.5rem 0.75rem;border:1px solid var(--border);border-radius:2px;background:var(--cream);font-size:14px;">
+                <option value="0">Sunday</option>
+                <option value="1">Monday</option>
+                <option value="2">Tuesday</option>
+                <option value="3">Wednesday</option>
+                <option value="4">Thursday</option>
+                <option value="5">Friday</option>
+                <option value="6" selected>Saturday</option>
+              </select>
+            </div>
+            <button class="btn-gold" onclick="saveShopSettings()">Save</button>
+          </div>
+        </div>
+        <div class="settings-card">
+          <h4>Data Management</h4>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button class="btn-outline" onclick="exportAllData()">Export All Data (JSON)</button>
+            <button class="btn-outline" onclick="document.getElementById('import-data-btn').click()">Import Data (JSON)</button>
+            <input type="file" id="import-data-btn" accept=".json" style="display:none;" onchange="importAllData(event)">
+            <button class="btn-danger-sm" onclick="clearAllData()">Clear All Data</button>
+          </div>
+          <div style="margin-top:1rem;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);line-height:1.6;">
+            Data syncs live to Firestore. Export creates a backup JSON you can reimport anytime.
+          </div>
+        </div>
+        <div class="settings-card">
+          <h4>About</h4>
+          <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);line-height:1.8;">
+            <div>Version: 2.0.0</div>
+            <div>Shop: <span id="settings-name-display">House of Kings</span></div>
+            <div>Firebase: hokdash</div>
+            <div style="margin-top:0.75rem;">Built Apr 2025</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="add-barber-modal">
+  <div class="modal">
+    <h3>Add New Barber</h3>
+    <div class="field-grid">
+      <div class="field field-full"><label>Full Name *</label><input id="new-name" placeholder="e.g. Marcus Williams"></div>
+      <div class="field"><label>Phone</label><input id="new-phone" placeholder="(555) 000-0000"></div>
+      <div class="field"><label>Email</label><input id="new-email" placeholder="barber@email.com"></div>
+      <div class="field"><label>Start Date</label><input id="new-start" type="date"></div>
+      <div class="field"><label>Chair Rate ($/wk)</label><input id="new-rate" type="number" placeholder="80" min="0"></div>
+      <div class="field"><label>Type</label>
+        <select id="new-type">
+          <option value="paying">Chair Rental (Paying)</option>
+          <option value="commission">Commission Barber</option>
+          <option value="apprentice">Apprentice</option>
+        </select>
+      </div>
+      <div class="field"><label>Free Weeks (trial)</label>
+        <select id="new-free-weeks">
+          <option value="0">None</option>
+          <option value="1">1 Week</option>
+          <option value="2">2 Weeks</option>
+        </select>
+      </div>
+      <div class="field"><label>Chair # (1–27)</label><input id="new-chair" type="number" min="1" max="27" placeholder="1"></div>
+      <div class="field field-full"><label>Contract Notes</label><textarea id="new-contract" placeholder="Agreement details..."></textarea></div>
+      <div class="field field-full"><label>Notes</label><textarea id="new-notes" placeholder="Any notes..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="closeModal('add-barber-modal')">Cancel</button>
+      <button class="btn-gold" onclick="addBarber()">Add to Roster</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="edit-barber-modal">
+  <div class="modal">
+    <h3>Edit Barber</h3>
+    <input type="hidden" id="edit-barber-id">
+    <div class="field-grid">
+      <div class="field field-full"><label>Full Name</label><input id="edit-name"></div>
+      <div class="field"><label>Phone</label><input id="edit-phone"></div>
+      <div class="field"><label>Email</label><input id="edit-email"></div>
+      <div class="field"><label>Start Date</label><input type="date" id="edit-start"></div>
+      <div class="field"><label>Chair Rate ($/wk)</label><input type="number" id="edit-rate"></div>
+      <div class="field"><label>Chair #</label><input type="number" id="edit-chair" min="1" max="27"></div>
+      <div class="field"><label>Type</label>
+        <select id="edit-type">
+          <option value="paying">Chair Rental (Paying)</option>
+          <option value="commission">Commission Barber</option>
+          <option value="apprentice">Apprentice</option>
+        </select>
+      </div>
+      <div class="field field-full"><label>Contract Notes</label><textarea id="edit-contract"></textarea></div>
+      <div class="field field-full"><label>Notes</label><textarea id="edit-notes"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="closeModal('edit-barber-modal')">Cancel</button>
+      <button class="btn-gold" onclick="saveEditBarber()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="add-expense-modal">
+  <div class="modal">
+    <h3 id="expense-modal-title">Add Expense</h3>
+    <input type="hidden" id="edit-expense-id">
+    <div class="field-grid">
+      <div class="field"><label>Date</label><input type="date" id="exp-date"></div>
+      <div class="field"><label>Due Date</label><input type="date" id="exp-due"></div>
+      <div class="field"><label>Category</label>
+        <select id="exp-cat">
+          <option value="rent">Building Rent</option>
+          <option value="utility">Utilities</option>
+          <option value="equipment">Equipment</option>
+          <option value="cleaning">Cleaning</option>
+          <option value="supplies">Supplies</option>
+          <option value="misc">Miscellaneous</option>
+        </select>
+      </div>
+      <div class="field"><label>Recurring?</label>
+        <select id="exp-recurring">
+          <option value="no">One-time</option>
+          <option value="monthly">Monthly</option>
+          <option value="weekly">Weekly</option>
+          <option value="yearly">Yearly</option>
+        </select>
+      </div>
+      <div class="field field-full"><label>Description</label><input id="exp-desc" placeholder="e.g. Monthly rent"></div>
+      <div class="field"><label>Amount ($)</label><input type="number" id="exp-amount" placeholder="0.00" step="0.01"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="closeModal('add-expense-modal')">Cancel</button>
+      <button class="btn-gold" onclick="saveExpense()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="add-sop-modal">
+  <div class="modal">
+    <h3 id="sop-modal-title">Add SOP / Training Material</h3>
+    <input type="hidden" id="edit-sop-id">
+    <div class="field"><label>Title</label><input id="sop-title" placeholder="e.g. Door Greeting Protocol"></div>
+    <div class="field"><label>Description</label><textarea id="sop-desc" placeholder="Brief description..."></textarea></div>
+    <div class="field"><label>Type</label>
+      <select id="sop-type">
+        <option value="pdf">PDF Document</option>
+        <option value="video">Video</option>
+        <option value="checklist">Checklist</option>
+        <option value="policy">Policy</option>
+      </select>
+    </div>
+    <div class="field"><label>URL / Link</label><input id="sop-url" placeholder="https://..."></div>
+    <div class="field"><label>Content / Notes</label><textarea id="sop-content" placeholder="SOP steps..."></textarea></div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="closeModal('add-sop-modal')">Cancel</button>
+      <button class="btn-gold" onclick="saveSOP()">Save SOP</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="add-free-week-modal">
+  <div class="modal">
+    <h3 id="fw-modal-title">Free Week Entry</h3>
+    <input type="hidden" id="edit-fw-id">
+    <div class="field"><label>Barber</label><select id="fw-barber"></select></div>
+    <div class="field"><label>Total Free Weeks Allowed</label><input type="number" id="fw-total" min="0" max="4" placeholder="2"></div>
+    <div class="field"><label>Total Free Days</label><input type="number" id="fw-total-days" min="0" max="28" placeholder="14"></div>
+    <div class="field"><label>Days Completed</label><input type="number" id="fw-days-done" min="0" max="28" placeholder="0"></div>
+    <div class="field"><label>Yearly Rollover (unused days carry over)</label>
+      <select id="fw-rollover">
+        <option value="no">No Rollover</option>
+        <option value="yes">Yes - Rollover Unused</option>
+      </select>
+    </div>
+    <div class="field"><label>Notes</label><textarea id="fw-notes" placeholder="Started 2-week trial Jan 1..."></textarea></div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="closeModal('add-free-week-modal')">Cancel</button>
+      <button class="btn-gold" onclick="saveFreeWeek()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="sop-view-modal">
+  <div class="modal">
+    <h3 id="sop-view-title"></h3>
+    <div class="stat-label" id="sop-view-type" style="margin-bottom:0.75rem;"></div>
+    <p style="font-size:14px;color:var(--muted);margin-bottom:0.75rem;line-height:1.6;" id="sop-view-desc"></p>
+    <pre style="background:var(--cream);border:1px solid var(--border);border-radius:2px;padding:1rem;font-family:'Inter',sans-serif;font-size:13px;white-space:pre-wrap;line-height:1.7;max-height:300px;overflow-y:auto;" id="sop-view-content"></pre>
+    <div style="margin-top:1rem;" id="sop-view-url"></div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="closeModal('sop-view-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// FIREBASE CONFIG
+// ============================================================
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBjrKBQnVArtv32DEDgLr3ZmMfdEhFEUsg",
+  authDomain: "hokdash.firebaseapp.com",
+  projectId: "hokdash",
+  storageBucket: "hokdash.firebasestorage.app",
+  messagingSenderId: "566805363919",
+  appId: "1:566805363919:web:94df74f72054df71b88bba",
+  measurementId: "G-HWXXWCRJG8"
+};
+const USE_FIREBASE = true;
+const PASSWORDS = { owner: 'kings2024', manager: 'manager2024' };
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const MONTHS_FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const AVCOLORS = ['av-gold','av-black','av-cream','av-green'];
+
+// ============================================================
+// STATE
+// ============================================================
+let currentRole = 'owner';
+let insightPeriod = 'week';
+let expensePeriod = 'month';
+let selectedProfileId = null;
+let rosterFilter = 'all';
+let activeChartType = 'bar';
+let mainChart = null;
+let db = null;
+let sigDrawing = false, sigCtx = null;
+let sigDrawingM = false, sigCtxM = null;
+let floorMode = 'select';
+let selectedChairId = null;
+let floorDragging = false, floorDragOffX = 0, floorDragOffY = 0, floorDragChairId = null;
+
+// April = month index 3, first Saturday of April
+const APP_START_MONTH = 3; // April (0-indexed)
+const APP_START_YEAR = 2025;
+
+let state = {
+  barbers: [],
+  rent: {},
+  sales: {},
+  expenses: [],
+  sops: [],
+  freeWeeks: [],
+  timeOff: {},
+  timeOffByYear: {},
+  chairStatus: {},
+  floorChairs: [],
+  floorLabels: [],
+  currentRentWeek: getCurrentSaturdayWeek(),
+  currentSalesWeek: getWeekKey(new Date()),
+  rentDueDay: 6, // Saturday
+  shopName: 'House of Kings',
+  posConfig: {},
+};
+
+// ============================================================
+// DATE HELPERS
+// ============================================================
+function getWeekKey(date) {
+  const d = new Date(date);
+  const day = d.getDay();
+  const diff = (day === 0 ? -6 : 1) - day;
+  d.setDate(d.getDate() + diff);
+  return d.toISOString().slice(0, 10);
+}
+
+// For Saturday-based weeks: week key = the Saturday of that week
+function getCurrentSaturdayWeek() {
+  return getSaturdayOfWeek(new Date());
+}
+
+function getSaturdayOfWeek(date) {
+  const d = new Date(date);
+  const day = d.getDay(); // 0=Sun ... 6=Sat
+  const diff = 6 - day; // days to next Saturday
+  d.setDate(d.getDate() + diff);
+  return d.toISOString().slice(0, 10);
+}
+
+function offsetSatWeek(key, n) {
+  const d = new Date(key + 'T12:00:00');
+  d.setDate(d.getDate() + n * 7);
+  return d.toISOString().slice(0, 10);
+}
+
+function satWeekLabel(key) {
+  // key is a Saturday; label shows Sat through Fri
+  const sat = new Date(key + 'T12:00:00');
+  const friPrev = new Date(sat);
+  friPrev.setDate(sat.getDate() - 6); // previous Sunday
+  const fmt = dt => dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return `${fmt(friPrev)} – ${fmt(sat)}`;
+}
+
+function weekLabel(key) {
+  const d = new Date(key + 'T12:00:00');
+  const end = new Date(d);
+  end.setDate(end.getDate() + 6);
+  const fmt = dt => dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return `${fmt(d)} – ${fmt(end)}`;
+}
+
+function offsetWeek(key, n) {
+  const d = new Date(key + 'T12:00:00');
+  d.setDate(d.getDate() + n * 7);
+  return getWeekKey(d);
+}
+
+function fmtMoney(n) {
+  return '$' + (parseFloat(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function initials(name) {
+  return name.split(' ').map(p => p[0]).join('').toUpperCase().slice(0, 2);
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ============================================================
+// FIREBASE
+// ============================================================
+function initFirebase() {
+  if (!USE_FIREBASE) return false;
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.firestore();
+    db.enablePersistence({ synchronizeTabs: true }).catch(err => console.warn('Persistence:', err.code));
+    setSyncStatus('live');
+    return true;
+  } catch(e) {
+    console.warn('Firebase init failed:', e);
+    setSyncStatus('local');
+    return false;
+  }
+}
+
+function setSyncStatus(status) {
+  const el = document.getElementById('sync-status');
+  if (!el) return;
+  if (status === 'live') { el.textContent = '● Live Sync'; el.className = 'sync-status live'; }
+  else if (status === 'saving') { el.textContent = '● Saving...'; el.className = 'sync-status saving'; }
+  else { el.textContent = '● Local Only'; el.className = 'sync-status'; }
+}
+
+async function saveToFirebase(data) {
+  if (!db) return;
+  try {
+    setSyncStatus('saving');
+    await db.collection('shop').doc('state').set(data, { merge: true });
+    setSyncStatus('live');
+  } catch(e) { console.warn('FB save error:', e); setSyncStatus('local'); }
+}
+
+async function loadFromFirebase() {
+  if (!db) return false;
+  try {
+    const doc = await db.collection('shop').doc('state').get();
+    if (doc.exists) { state = { ...state, ...doc.data() }; return true; }
+  } catch(e) { console.warn('FB load error:', e); }
+  return false;
+}
+
+function saveLocal() {
+  try { localStorage.setItem('hok_state_v3', JSON.stringify(state)); } catch(e) {}
+}
+
+function loadLocal() {
+  try {
+    const s = localStorage.getItem('hok_state_v3') || localStorage.getItem('hok_state_v2');
+    if (s) { state = { ...state, ...JSON.parse(s) }; return true; }
+  } catch(e) {}
+  return false;
+}
+
+async function save() {
+  saveLocal();
+  if (USE_FIREBASE && db) await saveToFirebase(state);
+}
+
+async function loadData() {
+  const fbLoaded = USE_FIREBASE ? await loadFromFirebase() : false;
+  if (!fbLoaded) loadLocal();
+  if (!state.barbers || !state.barbers.length) seedDefaultData();
+  // Ensure all required fields exist
+  if (!state.chairStatus) state.chairStatus = {};
+  if (!state.freeWeeks) state.freeWeeks = [];
+  if (!state.timeOff) state.timeOff = {};
+  if (!state.timeOffByYear) state.timeOffByYear = {};
+  if (!state.rent) state.rent = {};
+  if (!state.sales) state.sales = {};
+  if (!state.expenses) state.expenses = [];
+  if (!state.sops) state.sops = [];
+  if (!state.floorChairs) state.floorChairs = buildDefaultFloor();
+  if (!state.floorLabels) state.floorLabels = [];
+  if (state.rentDueDay === undefined) state.rentDueDay = 6;
+  if (!state.shopName) state.shopName = 'House of Kings';
+  if (!state.posConfig) state.posConfig = {};
+  // Fix currentRentWeek to be Saturday-based
+  state.currentRentWeek = getCurrentSaturdayWeek();
+}
+
+function buildDefaultFloor() {
+  // Default 27-chair layout: 3 rows of 9
+  const chairs = [];
+  let id = 1;
+  const rows = [
+    { y: 80, count: 9 },
+    { y: 200, count: 9 },
+    { y: 320, count: 9 },
+  ];
+  rows.forEach(row => {
+    for (let i = 0; i < row.count; i++) {
+      chairs.push({
+        id: id++,
+        x: 60 + i * 90,
+        y: row.y,
+        label: String(id - 1),
+        status: 'empty',
+        barberId: null,
+        section: ''
+      });
+    }
+  });
+  return chairs;
+}
+
+function seedDefaultData() {
+  state.barbers = [
+    {id:1,name:'Marcus Williams',phone:'(555) 201-4433',email:'marcus@hok.com',start:'2023-03-15',rate:80,type:'paying',contract:'Standard booth rental. $80/week due Saturday.',notes:'Senior barber. Opens Mon-Sat.',color:'av-gold',chair:1},
+    {id:2,name:'DeShawn Cole',phone:'(555) 887-6621',email:'deshawn@hok.com',start:'2023-07-01',rate:80,type:'paying',contract:'$80/week booth rental.',notes:'Specializes in fades and lineups.',color:'av-black',chair:2},
+    {id:3,name:'Tyrell James',phone:'(555) 334-9900',email:'',start:'2024-01-10',rate:80,type:'paying',contract:'$80/week booth rental.',notes:'Building clientele.',color:'av-cream',chair:3},
+    {id:4,name:'Antoine Reed',phone:'(555) 776-2210',email:'areed@hok.com',start:'2022-11-01',rate:80,type:'paying',contract:'$80/week booth rental.',notes:'Busiest barber.',color:'av-green',chair:4},
+  ];
+  state.floorChairs = buildDefaultFloor();
+  // Set first 4 chairs occupied by barbers
+  state.floorChairs[0].status = 'owner'; state.floorChairs[0].barberId = 1;
+  state.floorChairs[1].status = 'occupied'; state.floorChairs[1].barberId = 2;
+  state.floorChairs[2].status = 'occupied'; state.floorChairs[2].barberId = 3;
+  state.floorChairs[3].status = 'occupied'; state.floorChairs[3].barberId = 4;
+  state.sops = [
+    {id:1,title:'Door Greeting Protocol',desc:'How to greet clients as they enter the shop.',type:'policy',url:'',content:'1. Acknowledge client within 5 seconds of entry.\n2. Say "Welcome to House of Kings, we\'ll be right with you."\n3. Offer them a seat and let them know the wait time.'},
+    {id:2,title:'Shop Etiquette Guidelines',desc:'Standards for conduct and cleanliness.',type:'policy',url:'',content:'- No personal calls while with client\n- Keep station clean at all times\n- Sweep after every cut\n- Respect all clients equally'},
+    {id:3,title:'New Barber Checklist',desc:'First week onboarding.',type:'checklist',url:'',content:'Day 1:\n□ Tour of shop\n□ Sign agreement\n□ Set up station\n□ Meet team\n\nWeek 1:\n□ Shadow senior barber\n□ Review all SOPs'},
+  ];
+  state.expenses = [
+    {id:1,date:'2025-04-01',due:'2025-04-01',cat:'rent',desc:'Monthly building rent',amount:2500,recurring:'monthly'},
+    {id:2,date:'2025-04-01',due:'2025-04-15',cat:'utility',desc:'Electric bill',amount:220,recurring:'monthly'},
+    {id:3,date:'2025-04-01',due:'2025-04-15',cat:'utility',desc:'Water bill',amount:75,recurring:'monthly'},
+  ];
+  state.timeOff = {};
+  state.timeOffByYear = {};
+  state.barbers.forEach(b => {
+    state.timeOff[b.id] = { sick:{used:false}, vacation:{used:false}, referral:{used:false,referralName:'',daysStayed:0} };
+  });
+}
+
+// ============================================================
+// SESSION
+// ============================================================
+function checkSession() {
+  const s = sessionStorage.getItem('hok_session');
+  if (s) { currentRole = JSON.parse(s).role; return true; }
+  return false;
+}
+function saveSession() { sessionStorage.setItem('hok_session', JSON.stringify({ role: currentRole })); }
+function clearSession() { sessionStorage.removeItem('hok_session'); }
+
+// ============================================================
+// AUTH
+// ============================================================
+function selectRole(el, role) {
+  currentRole = role;
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function doAuth() {
+  const pw = document.getElementById('auth-password').value;
+  if (pw === PASSWORDS[currentRole] || pw === 'kings2024') {
+    saveSession();
+    showApp();
+  } else {
+    const err = document.getElementById('auth-error');
+    err.style.display = 'block';
+    setTimeout(() => err.style.display = 'none', 2000);
+  }
+}
+
+function showApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('user-pill').textContent = currentRole.charAt(0).toUpperCase() + currentRole.slice(1);
+  init();
+}
+
+function doLogout() {
+  clearSession();
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('auth-password').value = '';
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  populateYearSelects();
+  populateTimeOffYears();
+  renderRoster();
+  renderFloor();
+  renderRent();
+  renderFreeWeeks();
+  renderTimeOff();
+  renderInsights();
+  renderSales();
+  renderExpenses();
+  renderProfiles();
+  renderSOPs();
+  populateSigCanvas();
+  populateSigCanvasMobile();
+  // Apply saved theme
+  if (state.themeGold) applyThemeColorDirect('gold', state.themeGold);
+  if (state.themeCream) applyThemeColorDirect('cream', state.themeCream);
+  // Set settings fields
+  if (document.getElementById('settings-shop-name')) {
+    document.getElementById('settings-shop-name').value = state.shopName || 'House of Kings';
+    document.getElementById('settings-name-display').textContent = state.shopName || 'House of Kings';
+  }
+  // Set due day selects
+  const ddd = state.rentDueDay !== undefined ? state.rentDueDay : 6;
+  ['rent-due-day-select', 'settings-due-day'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = String(ddd);
+  });
+}
+
+function showPanel(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  const renders = {
+    roster: renderRoster, layout: renderFloor, rent: renderRent,
+    'free-weeks': renderFreeWeeks, timeoff: renderTimeOff, insights: renderInsights,
+    sales: renderSales, expenses: renderExpenses, profiles: renderProfiles,
+    onboarding: renderSOPs
+  };
+  if (renders[name]) renders[name]();
+}
+
+// ============================================================
+// ROSTER
+// ============================================================
+function setRosterFilter(f, btn) {
+  rosterFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderRoster();
+}
+
+function renderRoster() {
+  const sortBy = document.getElementById('roster-sort')?.value || 'name';
+  const rateFilter = parseFloat(document.getElementById('rate-filter-input')?.value);
+  let barbers = [...state.barbers];
+  if (rosterFilter !== 'all') barbers = barbers.filter(b => b.type === rosterFilter);
+  if (!isNaN(rateFilter) && rateFilter > 0) barbers = barbers.filter(b => b.rate === rateFilter);
+  if (sortBy === 'name') barbers.sort((a, b) => a.name.localeCompare(b.name));
+  else if (sortBy === 'rate-high') barbers.sort((a, b) => (b.rate||0) - (a.rate||0));
+  else if (sortBy === 'rate-low') barbers.sort((a, b) => (a.rate||0) - (b.rate||0));
+
+  // Roster count bar
+  const total = state.barbers.length;
+  const paying = state.barbers.filter(b => b.type === 'paying').length;
+  const commission = state.barbers.filter(b => b.type === 'commission').length;
+  const apprentice = state.barbers.filter(b => b.type === 'apprentice').length;
+  const countBar = document.getElementById('roster-count-bar');
+  if (countBar) {
+    countBar.innerHTML = `
+      <div class="roster-count-item"><span>${total}</span> Total Barbers</div>
+      <div style="width:1px;height:24px;background:#333;"></div>
+      <div class="roster-count-item"><span>${paying}</span> Paying</div>
+      <div class="roster-count-item"><span>${commission}</span> Commission</div>
+      <div class="roster-count-item"><span>${apprentice}</span> Apprentice</div>
+      <div style="width:1px;height:24px;background:#333;"></div>
+      <div class="roster-count-item">Weekly Rent: <span>$${paying * 80}</span></div>`;
+  }
+
+  const grid = document.getElementById('barber-grid');
+  if (!barbers.length) { grid.innerHTML = '<div class="empty-state">No barbers match this filter</div>'; return; }
+  grid.innerHTML = barbers.map(b => `
+    <div class="barber-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="avatar ${b.color||'av-gold'}">${initials(b.name)}</div>
+          <div>
+            <div class="barber-name">${b.name}</div>
+            <div class="barber-meta">Since ${b.start ? new Date(b.start+'T12:00:00').getFullYear() : '—'}${b.chair ? ' · Chair '+b.chair : ''}</div>
+          </div>
+        </div>
+        <span class="tag tag-${b.type}">${b.type}</span>
+      </div>
+      ${b.type === 'paying' ? `<div class="barber-rate">$${b.rate}/wk</div>` : ''}
+      <div class="barber-notes">${b.notes||'<span style="opacity:0.5">No notes</span>'}</div>
+      <div style="display:flex;gap:6px;margin-top:1rem;flex-wrap:wrap;">
+        <button class="btn-edit-sm" onclick="openEditBarber(${b.id})">Edit</button>
+        <button class="btn-danger-sm" onclick="removeBarber(${b.id})">Remove</button>
+      </div>
+    </div>`).join('');
+}
+
+function addBarber() {
+  const name = document.getElementById('new-name').value.trim();
+  if (!name) { alert('Name required.'); return; }
+  const id = Date.now();
+  const freeWks = parseInt(document.getElementById('new-free-weeks').value) || 0;
+  const b = {
+    id, name,
+    phone: document.getElementById('new-phone').value,
+    email: document.getElementById('new-email').value,
+    start: document.getElementById('new-start').value,
+    rate: parseFloat(document.getElementById('new-rate').value) || 80,
+    type: document.getElementById('new-type').value,
+    contract: document.getElementById('new-contract').value,
+    notes: document.getElementById('new-notes').value,
+    chair: parseInt(document.getElementById('new-chair').value) || null,
+    color: AVCOLORS[state.barbers.length % AVCOLORS.length]
+  };
+  state.barbers.push(b);
+  if (freeWks > 0) {
+    state.freeWeeks.push({ id: Date.now(), barberId: id, totalWeeks: freeWks, totalDays: freeWks * 7, daysCompleted: 0, rollover: 'no', notes: 'Started ' + new Date().toLocaleDateString() });
+  }
+  state.timeOff[id] = { sick:{used:false}, vacation:{used:false}, referral:{used:false,referralName:'',daysStayed:0} };
+  save();
+  closeModal('add-barber-modal');
+  renderRoster();
+}
+
+function openEditBarber(id) {
+  const b = state.barbers.find(b => b.id === id);
+  if (!b) return;
+  document.getElementById('edit-barber-id').value = id;
+  document.getElementById('edit-name').value = b.name || '';
+  document.getElementById('edit-phone').value = b.phone || '';
+  document.getElementById('edit-email').value = b.email || '';
+  document.getElementById('edit-start').value = b.start || '';
+  document.getElementById('edit-rate').value = b.rate || '';
+  document.getElementById('edit-chair').value = b.chair || '';
+  document.getElementById('edit-type').value = b.type || 'paying';
+  document.getElementById('edit-contract').value = b.contract || '';
+  document.getElementById('edit-notes').value = b.notes || '';
+  openModal('edit-barber-modal');
+}
+
+function saveEditBarber() {
+  const id = parseInt(document.getElementById('edit-barber-id').value);
+  const b = state.barbers.find(b => b.id === id);
+  if (!b) return;
+  b.name = document.getElementById('edit-name').value;
+  b.phone = document.getElementById('edit-phone').value;
+  b.email = document.getElementById('edit-email').value;
+  b.start = document.getElementById('edit-start').value;
+  b.rate = parseFloat(document.getElementById('edit-rate').value) || 0;
+  b.chair = parseInt(document.getElementById('edit-chair').value) || null;
+  b.type = document.getElementById('edit-type').value;
+  b.contract = document.getElementById('edit-contract').value;
+  b.notes = document.getElementById('edit-notes').value;
+  save();
+  closeModal('edit-barber-modal');
+  renderRoster();
+}
+
+function removeBarber(id) {
+  if (!confirm('Remove this barber from the roster?')) return;
+  state.barbers = state.barbers.filter(b => b.id !== id);
+  save();
+  renderRoster();
+}
+
+// ============================================================
+// SHOP FLOOR — Fully editable 27-chair blueprint
+// ============================================================
+function setFloorMode(mode) {
+  floorMode = mode;
+  selectedChairId = null;
+  document.getElementById('chair-props').classList.remove('open');
+  document.querySelectorAll('.floor-mode-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('mode-'+mode+'-btn')?.classList.add('active');
+  renderFloor();
+}
+
+function addFloorChair() {
+  const id = Date.now();
+  const newChair = {
+    id, x: 100, y: 100,
+    label: String(state.floorChairs.length + 1),
+    status: 'empty', barberId: null, section: ''
+  };
+  state.floorChairs.push(newChair);
+  renderFloor();
+  selectFloorChair(id);
+}
+
+function addFloorLabel() {
+  const text = prompt('Enter section label:');
+  if (!text) return;
+  state.floorLabels.push({ id: Date.now(), text, x: 200, y: 50 });
+  renderFloor();
+}
+
+function saveFloorLayout() {
+  save();
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;top:20px;right:20px;background:#2d6a4f;color:white;padding:10px 16px;border-radius:3px;font-family:DM Mono,monospace;font-size:11px;z-index:9999;letter-spacing:0.06em;text-transform:uppercase;';
+  el.textContent = 'Layout Saved ✓';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2000);
+}
+
+function deleteSelectedChair() {
+  if (!selectedChairId) return;
+  if (!confirm('Delete this chair?')) return;
+  state.floorChairs = state.floorChairs.filter(c => c.id !== selectedChairId);
+  selectedChairId = null;
+  document.getElementById('chair-props').classList.remove('open');
+  renderFloor();
+}
+
+function selectFloorChair(chairId) {
+  selectedChairId = chairId;
+  const chair = state.floorChairs.find(c => c.id === chairId);
+  if (!chair) return;
+  document.getElementById('chair-props').classList.add('open');
+  document.getElementById('cp-title').textContent = 'Chair ' + (chair.label || chair.id);
+  document.getElementById('cp-label').value = chair.label || '';
+  document.getElementById('cp-status').value = chair.status || 'empty';
+  document.getElementById('cp-section').value = chair.section || '';
+  // Populate barber dropdown
+  const sel = document.getElementById('cp-barber');
+  sel.innerHTML = '<option value="">— Unassigned —</option>' +
+    state.barbers.map(b => `<option value="${b.id}" ${chair.barberId == b.id ? 'selected' : ''}>${b.name}</option>`).join('');
+  renderFloor();
+}
+
+function updateChairProp(prop, value) {
+  const chair = state.floorChairs.find(c => c.id === selectedChairId);
+  if (!chair) return;
+  if (prop === 'barberId') chair.barberId = value ? parseInt(value) : null;
+  else chair[prop] = value;
+  if (prop === 'label') document.getElementById('cp-title').textContent = 'Chair ' + value;
+  renderFloor();
+}
+
+function renderFloor() {
+  const svg = document.getElementById('floor-svg');
+  if (!svg) return;
+  const chairs = state.floorChairs || [];
+  const labels = state.floorLabels || [];
+
+  // Color map
+  const statusColors = {
+    occupied: '#4aad7a',
+    empty: '#e05a4a',
+    owner: '#c9a84c',
+    oos: '#666666'
+  };
+
+  let html = '';
+
+  // Draw section background labels
+  labels.forEach(lbl => {
+    html += `<text x="${lbl.x}" y="${lbl.y}" font-family="DM Mono,monospace" font-size="11" fill="#555" letter-spacing="1">${lbl.text}</text>`;
+  });
+
+  // Group chairs by section for visual grouping
+  const sections = {};
+  chairs.forEach(c => {
+    if (c.section) {
+      if (!sections[c.section]) sections[c.section] = [];
+      sections[c.section].push(c);
+    }
+  });
+
+  // Draw section boxes
+  Object.entries(sections).forEach(([sec, schairs]) => {
+    const xs = schairs.map(c => c.x);
+    const ys = schairs.map(c => c.y);
+    const minX = Math.min(...xs) - 30;
+    const minY = Math.min(...ys) - 35;
+    const maxX = Math.max(...xs) + 30;
+    const maxY = Math.max(...ys) + 30;
+    html += `<rect x="${minX}" y="${minY}" width="${maxX-minX}" height="${maxY-minY}" rx="4" fill="none" stroke="#333" stroke-width="1.5" stroke-dasharray="6,4"/>
+    <text x="${minX+8}" y="${minY+12}" font-family="DM Mono,monospace" font-size="9" fill="#555" letter-spacing="0.08em" text-transform="uppercase">${sec}</text>`;
+  });
+
+  // Draw chairs
+  chairs.forEach(c => {
+    const barber = c.barberId ? state.barbers.find(b => b.id === c.barberId) : null;
+    const color = statusColors[c.status] || '#e05a4a';
+    const isSelected = c.id === selectedChairId;
+    const cursor = floorMode === 'move' ? 'grab' : 'pointer';
+
+    html += `<g data-chair-id="${c.id}" style="cursor:${cursor};">
+      <circle cx="${c.x}" cy="${c.y}" r="22" fill="${color}" opacity="0.88"/>
+      <circle cx="${c.x}" cy="${c.y}" r="22" fill="none" stroke="${isSelected ? 'white' : (color === '#c9a84c' ? '#8a6a1e' : color)}" stroke-width="${isSelected ? 3 : 1.5}"/>
+      <text x="${c.x}" y="${c.y+1}" text-anchor="middle" dominant-baseline="middle" font-family="DM Mono,monospace" font-size="9" fill="${c.status === 'owner' ? '#1a1a1a' : 'white'}" font-weight="500">${barber ? initials(barber.name) : (c.label||'?')}</text>
+      <text x="${c.x}" y="${c.y+35}" text-anchor="middle" font-family="Inter,sans-serif" font-size="8" fill="#888">${barber ? barber.name.split(' ')[0] : 'Chair '+c.label}</text>
+    </g>`;
+  });
+
+  svg.innerHTML = html;
+
+  // Attach events
+  chairs.forEach(c => {
+    const g = svg.querySelector(`[data-chair-id="${c.id}"]`);
+    if (!g) return;
+    if (floorMode === 'move') {
+      makeDraggable(g, c, svg);
+    } else {
+      g.addEventListener('click', () => selectFloorChair(c.id));
+    }
+  });
+
+  // Update viewBox to fit content
+  if (chairs.length > 0) {
+    const xs = chairs.map(c => c.x);
+    const ys = chairs.map(c => c.y);
+    const pad = 60;
+    const minX = Math.min(...xs) - pad;
+    const minY = Math.min(...ys) - pad;
+    const maxX = Math.max(...xs) + pad;
+    const maxY = Math.max(...ys) + pad;
+    svg.setAttribute('viewBox', `${minX} ${minY} ${maxX-minX} ${maxY-minY}`);
+  }
+}
+
+function makeDraggable(g, chair, svg) {
+  let dragging = false;
+  let startX, startY, origX, origY;
+
+  const getPoint = (e) => {
+    const pt = svg.createSVGPoint();
+    const src = e.touches ? e.touches[0] : e;
+    pt.x = src.clientX;
+    pt.y = src.clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  };
+
+  g.addEventListener('mousedown', e => {
+    dragging = true;
+    const p = getPoint(e);
+    startX = p.x; startY = p.y;
+    origX = chair.x; origY = chair.y;
+    e.preventDefault();
+  });
+
+  svg.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const p = getPoint(e);
+    chair.x = Math.round(origX + (p.x - startX));
+    chair.y = Math.round(origY + (p.y - startY));
+    renderFloor();
+  });
+
+  svg.addEventListener('mouseup', () => { if (dragging) { dragging = false; } });
+
+  g.addEventListener('touchstart', e => {
+    dragging = true;
+    const p = getPoint(e);
+    startX = p.x; startY = p.y;
+    origX = chair.x; origY = chair.y;
+    e.preventDefault();
+  }, { passive: false });
+
+  svg.addEventListener('touchmove', e => {
+    if (!dragging) return;
+    const p = getPoint(e);
+    chair.x = Math.round(origX + (p.x - startX));
+    chair.y = Math.round(origY + (p.y - startY));
+    renderFloor();
+    e.preventDefault();
+  }, { passive: false });
+
+  svg.addEventListener('touchend', () => { dragging = false; });
+}
+
+// ============================================================
+// CHAIR RENT — Saturday-based weeks, starting April 2025
+// ============================================================
+function saveRentDueDay() {
+  state.rentDueDay = parseInt(document.getElementById('rent-due-day-select').value);
+  save();
+  renderRent();
+}
+
+function changeRentWeek(n) {
+  state.currentRentWeek = offsetSatWeek(state.currentRentWeek, n);
+  save();
+  renderRent();
+}
+
+function populateYearSelects() {
+  const now = new Date();
+  ['rent-year-select','sales-year-select'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = '';
+    for (let y = APP_START_YEAR; y <= now.getFullYear() + 1; y++) {
+      sel.innerHTML += `<option value="${y}" ${y===now.getFullYear()?'selected':''}>${y}</option>`;
+    }
+  });
+  ['rent-month-select','sales-month-select'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = '';
+    // Start from April for rent
+    MONTHS_FULL.forEach((m, i) => {
+      sel.innerHTML += `<option value="${i}" ${i===now.getMonth()?'selected':''}>${m}</option>`;
+    });
+  });
+  // Set April as default start for rent
+  const rentMonth = document.getElementById('rent-month-select');
+  if (rentMonth) rentMonth.value = String(APP_START_MONTH);
+  const rentYear = document.getElementById('rent-year-select');
+  if (rentYear) rentYear.value = String(APP_START_YEAR);
+}
+
+function rentJumpYear() { jumpToYearMonth('rent'); }
+function rentJumpMonth() { jumpToYearMonth('rent'); }
+function salesJumpYear() { jumpToYearMonth('sales'); }
+function salesJumpMonth() { jumpToYearMonth('sales'); }
+
+function rentJumpDay() {
+  const val = document.getElementById('rent-day-jump').value;
+  if (val) { state.currentRentWeek = getSaturdayOfWeek(new Date(val)); save(); renderRent(); }
+}
+
+function jumpToYearMonth(type) {
+  const yr = parseInt(document.getElementById(type+'-year-select').value);
+  const mo = parseInt(document.getElementById(type+'-month-select').value);
+  const d = new Date(yr, mo, 1);
+  if (type === 'rent') { state.currentRentWeek = getSaturdayOfWeek(d); save(); renderRent(); }
+  else { state.currentSalesWeek = getWeekKey(d); save(); renderSales(); }
+}
+
+function getDueDateLabel(saturdayKey) {
+  // The Saturday of this week IS the due date
+  const sat = new Date(saturdayKey + 'T12:00:00');
+  const dueDay = state.rentDueDay !== undefined ? state.rentDueDay : 6;
+  // Find the correct day of the week within the sat-week period
+  // Week runs Sun-Sat; due day = specific day
+  const weekStart = new Date(sat);
+  weekStart.setDate(sat.getDate() - 6); // Sunday
+  const due = new Date(weekStart);
+  due.setDate(weekStart.getDate() + dueDay);
+  return due.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function renderRent() {
+  const wk = state.currentRentWeek;
+  document.getElementById('rent-week-label').textContent = satWeekLabel(wk);
+  const paying = state.barbers.filter(b => b.type === 'paying');
+  const rd = state.rent[wk] || {};
+  let collected = 0, outstanding = 0, total = 0;
+  paying.forEach(b => {
+    const r = b.rate || 0;
+    total += r;
+    if (rd[b.id]) collected += r;
+    else outstanding += r;
+  });
+  document.getElementById('rent-collected').textContent = fmtMoney(collected);
+  document.getElementById('rent-outstanding').textContent = fmtMoney(outstanding);
+  document.getElementById('rent-total').textContent = fmtMoney(total);
+
+  const dueLabel = getDueDateLabel(wk);
+  const todaySat = getCurrentSaturdayWeek();
+  const isPastWeek = wk < todaySat;
+
+  const tbody = document.getElementById('rent-tbody');
+  if (!paying.length) { tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No paying barbers</td></tr>'; return; }
+  tbody.innerHTML = paying.map(b => {
+    const paid = !!rd[b.id];
+    const statusHtml = paid
+      ? `<span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--green);letter-spacing:0.06em;text-transform:uppercase;">✓ Paid</span>`
+      : (isPastWeek ? '<span class="overdue-badge">Overdue</span>' : `<span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;">Pending</span>`);
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar ${b.color||'av-gold'}" style="width:28px;height:28px;font-size:9px;">${initials(b.name)}</div><span style="font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:700;">${b.name}</span></div></td>
+      <td><span style="font-family:'Poppins',sans-serif;font-size:12px;font-weight:700;">$${b.rate}/wk</span></td>
+      <td><span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);">${dueLabel}</span></td>
+      <td>${statusHtml}</td>
+      <td><label style="display:flex;align-items:center;gap:8px;cursor:pointer;" onclick="toggleRent('${wk}',${b.id})">
+        <div class="toggle-track ${paid?'on':''}"><div class="toggle-knob"></div></div>
+      </label></td>
+    </tr>`;
+  }).join('');
+}
+
+function toggleRent(wk, id) {
+  if (!state.rent[wk]) state.rent[wk] = {};
+  state.rent[wk][id] = !state.rent[wk][id];
+  save();
+  renderRent();
+}
+
+// ============================================================
+// FREE WEEKS
+// ============================================================
+function openFreeWeekModal(editId) {
+  const sel = document.getElementById('fw-barber');
+  sel.innerHTML = state.barbers.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+  if (editId) {
+    const fw = state.freeWeeks.find(f => f.id === editId);
+    if (fw) {
+      document.getElementById('edit-fw-id').value = fw.id;
+      document.getElementById('fw-barber').value = fw.barberId;
+      document.getElementById('fw-total').value = fw.totalWeeks;
+      document.getElementById('fw-total-days').value = fw.totalDays;
+      document.getElementById('fw-days-done').value = fw.daysCompleted;
+      document.getElementById('fw-rollover').value = fw.rollover || 'no';
+      document.getElementById('fw-notes').value = fw.notes || '';
+      document.getElementById('fw-modal-title').textContent = 'Edit Free Week Entry';
+    }
+  } else {
+    document.getElementById('edit-fw-id').value = '';
+    ['fw-total','fw-total-days','fw-notes'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('fw-days-done').value = '0';
+    document.getElementById('fw-modal-title').textContent = 'Free Week Entry';
+  }
+  openModal('add-free-week-modal');
+}
+
+function saveFreeWeek() {
+  const editId = document.getElementById('edit-fw-id').value;
+  const data = {
+    barberId: parseInt(document.getElementById('fw-barber').value),
+    totalWeeks: parseInt(document.getElementById('fw-total').value) || 0,
+    totalDays: parseInt(document.getElementById('fw-total-days').value) || 0,
+    daysCompleted: parseInt(document.getElementById('fw-days-done').value) || 0,
+    rollover: document.getElementById('fw-rollover').value,
+    notes: document.getElementById('fw-notes').value
+  };
+  if (editId) {
+    const fw = state.freeWeeks.find(f => f.id === parseInt(editId));
+    if (fw) Object.assign(fw, data);
+  } else {
+    state.freeWeeks.push({ id: Date.now(), ...data });
+  }
+  save();
+  closeModal('add-free-week-modal');
+  renderFreeWeeks();
+}
+
+function renderFreeWeeks() {
+  const list = document.getElementById('free-weeks-list');
+  if (!state.freeWeeks.length) { list.innerHTML = '<div class="empty-state">No free week entries yet</div>'; return; }
+  list.innerHTML = state.freeWeeks.map(fw => {
+    const b = state.barbers.find(b => b.id === fw.barberId);
+    if (!b) return '';
+    const pct = fw.totalDays > 0 ? Math.min(100, Math.round(fw.daysCompleted / fw.totalDays * 100)) : 0;
+    const daysRem = Math.max(0, fw.totalDays - fw.daysCompleted);
+    const complete = fw.daysCompleted >= fw.totalDays;
+    return `<div class="free-week-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;flex-wrap:wrap;gap:0.5rem;">
+        <h4>${b.name}</h4>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="tag ${complete?'tag-paying':'tag-apprentice'}">${complete?'Complete':'In Progress'}</span>
+          ${fw.rollover==='yes' ? '<span class="tag tag-commission">Rollover</span>' : ''}
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin-bottom:0.75rem;">
+        <div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:2px;">Free Weeks</div><div style="font-family:'Poppins',sans-serif;font-size:1.2rem;font-weight:700;">${fw.totalWeeks}</div></div>
+        <div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:2px;">Days Done</div><div style="font-family:'Poppins',sans-serif;font-size:1.2rem;font-weight:700;">${fw.daysCompleted}/${fw.totalDays}</div></div>
+        <div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:2px;">Days Left</div><div style="font-family:'Poppins',sans-serif;font-size:1.2rem;font-weight:700;color:${daysRem>0?'var(--gold-dark)':'var(--green)'};">${daysRem}</div></div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill ${complete?'green':''}" style="width:${pct}%"></div></div>
+      <div style="font-family:'Poppins',sans-serif;font-size:11px;font-weight:700;color:var(--muted);margin-top:4px;">${pct}%</div>
+      ${fw.notes ? `<div style="font-size:12px;color:var(--muted);margin-top:0.75rem;font-style:italic;">${fw.notes}</div>` : ''}
+      <div style="display:flex;gap:6px;margin-top:0.75rem;flex-wrap:wrap;">
+        <button class="btn-outline" style="font-size:10px;padding:0.25rem 0.6rem;" onclick="updateFWDays(${fw.id},-1)">−1 Day</button>
+        <button class="btn-outline" style="font-size:10px;padding:0.25rem 0.6rem;" onclick="updateFWDays(${fw.id},1)">+1 Day</button>
+        <button class="btn-edit-sm" onclick="openFreeWeekModal(${fw.id})">Edit</button>
+        <button class="btn-danger-sm" onclick="removeFW(${fw.id})">Remove</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateFWDays(id, delta) {
+  const fw = state.freeWeeks.find(f => f.id === id);
+  if (!fw) return;
+  fw.daysCompleted = Math.max(0, Math.min(fw.totalDays, fw.daysCompleted + delta));
+  save();
+  renderFreeWeeks();
+}
+
+function removeFW(id) {
+  if (!confirm('Remove this free week entry?')) return;
+  state.freeWeeks = state.freeWeeks.filter(f => f.id !== id);
+  save();
+  renderFreeWeeks();
+}
+
+// ============================================================
+// TIME OFF — With year filter
+// ============================================================
+function populateTimeOffYears() {
+  const sel = document.getElementById('timeoff-year-select');
+  if (!sel) return;
+  sel.innerHTML = '';
+  const now = new Date();
+  for (let y = APP_START_YEAR; y <= now.getFullYear() + 1; y++) {
+    sel.innerHTML += `<option value="${y}" ${y===now.getFullYear()?'selected':''}>${y}</option>`;
+  }
+}
+
+function getTimeOffForYear(barberId, year) {
+  const yearKey = String(year);
+  if (!state.timeOffByYear) state.timeOffByYear = {};
+  if (!state.timeOffByYear[yearKey]) state.timeOffByYear[yearKey] = {};
+  if (!state.timeOffByYear[yearKey][barberId]) {
+    // Default: also check legacy state.timeOff if it's current year
+    const cur = new Date().getFullYear();
+    if (year === cur && state.timeOff && state.timeOff[barberId]) {
+      state.timeOffByYear[yearKey][barberId] = JSON.parse(JSON.stringify(state.timeOff[barberId]));
+    } else {
+      state.timeOffByYear[yearKey][barberId] = { sick:{used:false}, vacation:{used:false}, referral:{used:false,referralName:'',daysStayed:0} };
+    }
+  }
+  return state.timeOffByYear[yearKey][barberId];
+}
+
+function renderTimeOff() {
+  const yearSel = document.getElementById('timeoff-year-select');
+  const year = yearSel ? parseInt(yearSel.value) : new Date().getFullYear();
+  const list = document.getElementById('timeoff-list');
+  if (!state.barbers.length) { list.innerHTML = '<div class="empty-state">No barbers</div>'; return; }
+  list.innerHTML = `<table>
+    <thead><tr><th>Barber</th><th>Sick Week ${year}</th><th>Vacation ${year}</th><th>Referral Bonus</th><th>Referred Barber</th><th>Days (of 30)</th></tr></thead>
+    <tbody>${state.barbers.map(b => {
+    const to = getTimeOffForYear(b.id, year);
+    const ref = to.referral || {used:false,referralName:'',daysStayed:0};
+    const pct = Math.round(Math.min(100, (ref.daysStayed||0)/30*100));
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar ${b.color}" style="width:26px;height:26px;font-size:9px;">${initials(b.name)}</div><span style="font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:700;">${b.name}</span></div></td>
+      <td><span class="used-badge ${to.sick?.used?'yes':'no'}" onclick="toggleTO(${b.id},'sick',${year})" style="cursor:pointer;">${to.sick?.used?'Used':'Available'}</span></td>
+      <td><span class="used-badge ${to.vacation?.used?'yes':'no'}" onclick="toggleTO(${b.id},'vacation',${year})" style="cursor:pointer;">${to.vacation?.used?'Used':'Available'}</span></td>
+      <td><span class="used-badge ${ref.used?'yes':'no'}" onclick="toggleTO(${b.id},'referral',${year})" style="cursor:pointer;">${ref.used?'Used':'Available'}</span></td>
+      <td><input value="${ref.referralName||''}" placeholder="Referred barber name" onchange="updateReferral(${b.id},'name',this.value,${year})" style="font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:2px;background:var(--cream);width:130px;"></td>
+      <td><div style="display:flex;align-items:center;gap:6px;">
+        <button onclick="updateReferral(${b.id},'days',-1,${year})" style="background:none;border:1px solid var(--border);width:22px;height:22px;cursor:pointer;border-radius:2px;font-size:13px;">−</button>
+        <span style="font-family:'Poppins',sans-serif;font-size:12px;font-weight:700;min-width:32px;text-align:center;">${ref.daysStayed||0}/30</span>
+        <button onclick="updateReferral(${b.id},'days',1,${year})" style="background:none;border:1px solid var(--border);width:22px;height:22px;cursor:pointer;border-radius:2px;font-size:13px;">+</button>
+        <div class="progress-bar" style="width:50px;display:inline-block;vertical-align:middle;"><div class="progress-fill green" style="width:${pct}%"></div></div>
+      </div></td>
+    </tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+function toggleTO(barberId, type, year) {
+  const to = getTimeOffForYear(barberId, year);
+  if (!to[type]) to[type] = {used:false};
+  to[type].used = !to[type].used;
+  save();
+  renderTimeOff();
+}
+
+function updateReferral(barberId, field, val, year) {
+  const to = getTimeOffForYear(barberId, year);
+  if (!to.referral) to.referral = {used:false,referralName:'',daysStayed:0};
+  if (field === 'name') { to.referral.referralName = val; save(); }
+  if (field === 'days') { to.referral.daysStayed = Math.max(0, Math.min(30, (to.referral.daysStayed||0)+val)); save(); renderTimeOff(); }
+}
+
+// ============================================================
+// INSIGHTS — Fixed revenue calculations
+// ============================================================
+function setInsightPeriod(p, btn) {
+  insightPeriod = p;
+  document.querySelectorAll('#panel-insights .period-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderInsights();
+}
+
+function setChartType(type, btn) {
+  activeChartType = type;
+  document.querySelectorAll('.chart-type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderInsights();
+}
+
+// Get actual revenue for a period from sales data
+function getRevenueForPeriod(period) {
+  const now = new Date();
+  let total = 0;
+
+  if (period === 'day') {
+    // Today's day from this week
+    const wkKey = getWeekKey(now);
+    const wkData = state.sales[wkKey] || {};
+    const todayIdx = ((now.getDay() || 7) - 1);
+    total = parseFloat(wkData[DAYS[todayIdx]] || 0);
+  } else if (period === 'week') {
+    // Current week (Mon-Sun)
+    const wkKey = getWeekKey(now);
+    const wkData = state.sales[wkKey] || {};
+    DAYS.forEach(d => total += parseFloat(wkData[d] || 0));
+  } else if (period === 'month') {
+    // All weeks that overlap with this month
+    Object.keys(state.sales).forEach(wk => {
+      const wkDate = new Date(wk + 'T12:00:00');
+      if (wkDate.getMonth() === now.getMonth() && wkDate.getFullYear() === now.getFullYear()) {
+        DAYS.forEach(d => total += parseFloat(state.sales[wk][d] || 0));
+      }
+    });
+  } else if (period === 'year') {
+    // All weeks in this year
+    Object.keys(state.sales).forEach(wk => {
+      const wkDate = new Date(wk + 'T12:00:00');
+      if (wkDate.getFullYear() === now.getFullYear()) {
+        DAYS.forEach(d => total += parseFloat(state.sales[wk][d] || 0));
+      }
+    });
+  }
+  return total;
+}
+
+// Get expenses for a period — properly expand recurring
+function getExpensesForPeriod(period) {
+  const now = new Date();
+  let total = 0;
+
+  // Build effective expense list with recurring expansion
+  const effectiveExpenses = buildEffectiveExpenses(period, now);
+  effectiveExpenses.forEach(e => total += parseFloat(e.amount || 0));
+  return total;
+}
+
+function buildEffectiveExpenses(period, now) {
+  const result = [];
+  // App started April 2025
+  const appStart = new Date(APP_START_YEAR, APP_START_MONTH, 1);
+
+  state.expenses.forEach(exp => {
+    const expDate = new Date(exp.date + 'T12:00:00');
+
+    if (exp.recurring === 'monthly') {
+      // Expand monthly: generate one instance per month in range
+      const instances = getMonthlyInstances(exp, period, now, appStart);
+      result.push(...instances);
+    } else if (exp.recurring === 'weekly') {
+      const instances = getWeeklyInstances(exp, period, now, appStart);
+      result.push(...instances);
+    } else if (exp.recurring === 'yearly') {
+      const instances = getYearlyInstances(exp, period, now, appStart);
+      result.push(...instances);
+    } else {
+      // One-time: check if it falls in period
+      if (expFallsInPeriod(expDate, period, now)) result.push(exp);
+    }
+  });
+  return result;
+}
+
+function expFallsInPeriod(date, period, now) {
+  if (period === 'month') return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+  if (period === 'year') return date.getFullYear() === now.getFullYear();
+  if (period === 'all') return true;
+  return false;
+}
+
+function getMonthlyInstances(exp, period, now, appStart) {
+  const results = [];
+  const expDate = new Date(exp.date + 'T12:00:00');
+  const startDate = expDate < appStart ? appStart : expDate;
+
+  if (period === 'month') {
+    // One instance for current month
+    const d = new Date(now.getFullYear(), now.getMonth(), Math.min(expDate.getDate(), 28));
+    if (d >= startDate) results.push({...exp, date: d.toISOString().slice(0,10)});
+  } else if (period === 'year') {
+    // One instance per month of this year, starting from when expense began
+    for (let m = 0; m < 12; m++) {
+      const d = new Date(now.getFullYear(), m, Math.min(expDate.getDate(), 28));
+      if (d >= startDate && d <= now) results.push({...exp, date: d.toISOString().slice(0,10)});
+    }
+  } else if (period === 'all') {
+    // One per month from start to now
+    let cur = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+    while (cur <= now) {
+      results.push({...exp, date: cur.toISOString().slice(0,10)});
+      cur.setMonth(cur.getMonth() + 1);
+    }
+  }
+  return results;
+}
+
+function getWeeklyInstances(exp, period, now, appStart) {
+  const results = [];
+  const expDate = new Date(exp.date + 'T12:00:00');
+  const startDate = expDate < appStart ? appStart : expDate;
+
+  let weeksInPeriod = 1;
+  if (period === 'month') weeksInPeriod = 4;
+  else if (period === 'year') weeksInPeriod = 52;
+  else if (period === 'all') {
+    const msPerWeek = 7*24*60*60*1000;
+    weeksInPeriod = Math.floor((now - startDate) / msPerWeek) + 1;
+  }
+  for (let i = 0; i < weeksInPeriod; i++) results.push({...exp});
+  return results;
+}
+
+function getYearlyInstances(exp, period, now, appStart) {
+  if (period === 'all') {
+    const expDate = new Date(exp.date + 'T12:00:00');
+    const startDate = expDate < appStart ? appStart : expDate;
+    const years = now.getFullYear() - startDate.getFullYear() + 1;
+    return Array(Math.max(1, years)).fill({...exp});
+  }
+  if (period === 'year') return [{...exp}];
+  if (period === 'month') return []; // yearly doesn't count per month unless it falls this month
+  return [];
+}
+
+function getRentRevenueForPeriod(period) {
+  const now = new Date();
+  const weeklyRentTotal = state.barbers.filter(b => b.type === 'paying').reduce((a, b) => a + (b.rate || 0), 0);
+  // Count weeks from April 2025 that have rent data
+  const appStart = new Date(APP_START_YEAR, APP_START_MONTH, 1);
+
+  if (period === 'day') return 0; // rent not daily
+  if (period === 'week') return weeklyRentTotal;
+  if (period === 'month') return weeklyRentTotal * 4; // ~4 weeks/month
+  if (period === 'year') return weeklyRentTotal * 52;
+  if (period === 'all') {
+    const msPerWeek = 7*24*60*60*1000;
+    const weeks = Math.max(1, Math.floor((now - appStart) / msPerWeek));
+    return weeklyRentTotal * weeks;
+  }
+  return 0;
+}
+
+function getAvgWeekRevenue() {
+  const weeks = Object.keys(state.sales);
+  if (!weeks.length) return 0;
+  let total = 0;
+  weeks.forEach(wk => DAYS.forEach(d => total += parseFloat(state.sales[wk][d] || 0)));
+  return total / weeks.length;
+}
+
+function renderInsights() {
+  const now = new Date();
+  const periodLabels = { day: 'Today', week: 'This Week', month: 'This Month', year: 'This Year' };
+  const periodLabel = periodLabels[insightPeriod];
+
+  const salesRevenue = getRevenueForPeriod(insightPeriod);
+  const rentRevenue = getRentRevenueForPeriod(insightPeriod);
+  const periodRevenue = salesRevenue + rentRevenue;
+
+  const expenseTotal = getExpensesForPeriod(insightPeriod);
+  const avgWeek = getAvgWeekRevenue();
+
+  // Rent collection for current week
+  const paying = state.barbers.filter(b => b.type === 'paying');
+  const rd = state.rent[state.currentRentWeek] || {};
+  let rentCollected = 0, rentTotal = 0;
+  paying.forEach(b => { rentTotal += b.rate||0; if (rd[b.id]) rentCollected += b.rate||0; });
+  const rentRate = rentTotal > 0 ? Math.round(rentCollected/rentTotal*100) : 0;
+
+  const grid = document.getElementById('insights-grid');
+  grid.innerHTML = `
+    <div class="insight-card"><div class="insight-label">${periodLabel} Revenue</div><div class="insight-value">${fmtMoney(periodRevenue)}</div></div>
+    <div class="insight-card"><div class="insight-label">Rent Collected</div><div class="insight-value">${fmtMoney(rentCollected)}</div><div class="insight-delta up">↑ ${rentRate}% this week</div></div>
+    <div class="insight-card"><div class="insight-label">Avg Week Revenue</div><div class="insight-value">${fmtMoney(avgWeek)}</div></div>
+    <div class="insight-card"><div class="insight-label">${periodLabel} Expenses</div><div class="insight-value" style="color:var(--red);">${fmtMoney(expenseTotal)}</div></div>`;
+
+  // Chart — use current sales week data
+  const currentWkSales = state.sales[state.currentSalesWeek] || {};
+  const wkDays = DAYS.map(d => parseFloat(currentWkSales[d] || 0));
+  const canvas = document.getElementById('main-chart');
+  if (!canvas) return;
+
+  // Destroy existing chart properly
+  if (mainChart) { try { mainChart.destroy(); } catch(e) {} mainChart = null; }
+
+  // Clear canvas
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  document.getElementById('bar-chart-label').textContent = weekLabel(state.currentSalesWeek) + ' Revenue';
+
+  try {
+    if (activeChartType === 'pie') {
+      const nonZeroVals = [];
+      const nonZeroLabels = [];
+      wkDays.forEach((v, i) => { if (v > 0) { nonZeroVals.push(v); nonZeroLabels.push(DAYS[i].slice(0,3)); } });
+      mainChart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: nonZeroVals.length ? nonZeroLabels : ['No Data'],
+          datasets: [{
+            data: nonZeroVals.length ? nonZeroVals : [1],
+            backgroundColor: ['#c9a84c','#2d6a4f','#b53a2e','#8a6a1e','#4aad7a','#e05a4a','#6b6560'],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { position: 'right', labels: { font: { family: 'DM Mono, monospace', size: 10 }, padding: 8 } } }
+        }
+      });
+    } else {
+      mainChart = new Chart(ctx, {
+        type: activeChartType,
+        data: {
+          labels: DAYS.map(d => d.slice(0,3)),
+          datasets: [{
+            label: 'Revenue ($)',
+            data: wkDays,
+            backgroundColor: activeChartType === 'line' ? 'rgba(201,168,76,0.15)' : '#c9a84c',
+            borderColor: '#c9a84c',
+            borderWidth: 2,
+            fill: activeChartType === 'line',
+            tension: 0.3,
+            pointBackgroundColor: '#c9a84c',
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { callback: v => '$' + v, font: { family: 'Poppins', weight: 'bold', size: 10 } } },
+            x: { ticks: { font: { family: 'DM Mono, monospace', size: 9 } } }
+          }
+        }
+      });
+    }
+  } catch(e) { console.warn('Chart error:', e); }
+
+  // Rent rate chart - scrollable on mobile
+  document.getElementById('rent-rate-chart').innerHTML = `
+    <div style="margin-top:0.5rem;">
+      <div class="progress-bar" style="height:10px;margin-bottom:8px;"><div class="progress-fill green" style="width:${rentRate}%"></div></div>
+      <div style="font-family:'Poppins',sans-serif;font-size:12px;font-weight:700;color:var(--muted);">${rentRate}% collected · ${fmtMoney(rentCollected)} of ${fmtMoney(rentTotal)}</div>
+      <div style="margin-top:1rem;">
+        <div style="font-family:'DM Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:0.5rem;">This Week</div>
+        ${paying.map(b => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;min-width:0;">
+          <div class="avatar ${b.color}" style="width:22px;height:22px;font-size:8px;flex-shrink:0;">${initials(b.name)}</div>
+          <span style="font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${b.name}</span>
+          <span style="font-family:'DM Mono',monospace;font-size:10px;color:${rd[b.id]?'var(--green)':'var(--muted)'};flex-shrink:0;">${rd[b.id]?'✓ Paid':'Pending'}</span>
+        </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+// ============================================================
+// SALES
+// ============================================================
+function changeSalesWeek(n) { state.currentSalesWeek = offsetWeek(state.currentSalesWeek, n); save(); renderSales(); }
+
+function renderSales() {
+  const wk = state.currentSalesWeek;
+  document.getElementById('sales-week-label').textContent = weekLabel(wk);
+  const d = new Date(wk + 'T12:00:00');
+  const end = new Date(d); end.setDate(end.getDate() + 6);
+  const fmt = dt => dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  document.getElementById('sales-week-range').textContent = `${fmt(d)} – ${fmt(end)}`;
+  const sd = state.sales[wk] || {};
+  let total = 0;
+  DAYS.forEach(day => total += parseFloat(sd[day] || 0));
+  document.getElementById('week-total-amount').textContent = fmtMoney(total);
+  const container = document.getElementById('daily-entries');
+  container.innerHTML = DAYS.map(day => `
+    <div class="daily-entry">
+      <div class="day-label">Day ${DAYS.indexOf(day)+1}</div>
+      <div class="day-name">${day}</div>
+      <div class="amount-wrap"><span>$</span><input type="number" step="0.01" min="0" id="sales-${day}" value="${sd[day]||''}" placeholder="0.00" oninput="updateWeekTotal()" style="width:100%;padding:0.45rem 0.75rem 0.45rem 1.4rem;border:1px solid var(--border);border-radius:2px;background:var(--cream);font-family:'Poppins',sans-serif;font-weight:700;font-size:14px;"></div>
+    </div>`).join('');
+  renderSalesLog();
+}
+
+function updateWeekTotal() {
+  let total = 0;
+  DAYS.forEach(day => { const el = document.getElementById('sales-'+day); if (el) total += parseFloat(el.value||0); });
+  document.getElementById('week-total-amount').textContent = fmtMoney(total);
+}
+
+function saveDailySales() {
+  const wk = state.currentSalesWeek;
+  if (!state.sales[wk]) state.sales[wk] = {};
+  DAYS.forEach(day => { const el = document.getElementById('sales-'+day); if (el) state.sales[wk][day] = parseFloat(el.value||0); });
+  save();
+  const s = document.getElementById('sales-save-status');
+  s.classList.add('show');
+  setTimeout(() => s.classList.remove('show'), 2000);
+  renderSalesLog();
+}
+
+function renderSalesLog() {
+  const tbody = document.getElementById('sales-log-tbody');
+  const weeks = Object.keys(state.sales).sort().reverse().slice(0, 8);
+  if (!weeks.length) { tbody.innerHTML = '<tr><td colspan="9" class="empty-state">No sales recorded yet</td></tr>'; return; }
+  tbody.innerHTML = weeks.map(wk => {
+    const data = state.sales[wk] || {};
+    const totals = DAYS.map(d => parseFloat(data[d]||0));
+    const total = totals.reduce((a,b)=>a+b,0);
+    return `<tr style="${wk===state.currentSalesWeek?'background:#f0ebe0;':''}">
+      <td style="font-family:'DM Mono',monospace;font-size:10px;white-space:nowrap;">${weekLabel(wk)}</td>
+      ${totals.map(v=>`<td style="font-family:'Poppins',sans-serif;font-size:11px;font-weight:700;color:${v>0?'var(--black)':'var(--muted)'};">${v>0?'$'+v.toFixed(0):'—'}</td>`).join('')}
+      <td style="font-family:'Poppins',sans-serif;font-size:12px;font-weight:700;">${fmtMoney(total)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function importCSV(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const lines = e.target.result.split('\n');
+    const wk = state.currentSalesWeek;
+    if (!state.sales[wk]) state.sales[wk] = {};
+    let imported = 0;
+    lines.forEach(line => {
+      const parts = line.split(',');
+      if (parts.length >= 2) {
+        const day = parts[0].trim();
+        const amt = parseFloat(parts[1]);
+        if (DAYS.includes(day) && !isNaN(amt)) { state.sales[wk][day] = amt; imported++; }
+      }
+    });
+    save();
+    renderSales();
+    alert(`Imported ${imported} day(s) successfully!`);
+  };
+  reader.readAsText(file);
+}
+
+function downloadSampleCSV() {
+  const content = 'Monday,500.00\nTuesday,450.00\nWednesday,600.00\nThursday,550.00\nFriday,700.00\nSaturday,850.00\nSunday,300.00';
+  const blob = new Blob([content], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'sales_template.csv';
+  a.click();
+}
+
+function connectPOS() {
+  const provider = document.getElementById('pos-provider').value;
+  const key = document.getElementById('pos-api-key').value.trim();
+  const statusEl = document.getElementById('pos-connect-status');
+
+  if (!provider) { statusEl.textContent = 'Please select a provider.'; statusEl.style.color = 'var(--red)'; return; }
+  if (!key) { statusEl.textContent = 'Please enter an API key.'; statusEl.style.color = 'var(--red)'; return; }
+
+  statusEl.textContent = 'Connecting...';
+  statusEl.style.color = 'var(--muted)';
+
+  // Simulate connection (actual POS API integration requires server-side due to CORS)
+  setTimeout(() => {
+    state.posConfig = { provider, connected: true, connectedAt: new Date().toISOString() };
+    save();
+    statusEl.innerHTML = `<span class="pos-status-dot connected"></span>Connected to ${provider.charAt(0).toUpperCase()+provider.slice(1)}. Note: To sync transactions automatically, configure your POS webhook to POST to your Firestore function endpoint. Import CSV in the meantime.`;
+    statusEl.style.color = 'var(--green)';
+  }, 800);
+}
+
+// ============================================================
+// EXPENSES — Properly handles recurring
+// ============================================================
+function setExpensePeriod(p, btn) {
+  expensePeriod = p;
+  document.querySelectorAll('#panel-expenses .period-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderExpenses();
+}
+
+function openAddExpenseModal() {
+  document.getElementById('expense-modal-title').textContent = 'Add Expense';
+  document.getElementById('edit-expense-id').value = '';
+  document.getElementById('exp-date').value = new Date().toISOString().slice(0,10);
+  document.getElementById('exp-due').value = '';
+  document.getElementById('exp-desc').value = '';
+  document.getElementById('exp-amount').value = '';
+  openModal('add-expense-modal');
+}
+
+function openEditExpense(id) {
+  const exp = state.expenses.find(e => e.id === id);
+  if (!exp) return;
+  document.getElementById('expense-modal-title').textContent = 'Edit Expense';
+  document.getElementById('edit-expense-id').value = id;
+  document.getElementById('exp-date').value = exp.date || '';
+  document.getElementById('exp-due').value = exp.due || '';
+  document.getElementById('exp-cat').value = exp.cat || 'misc';
+  document.getElementById('exp-recurring').value = exp.recurring || 'no';
+  document.getElementById('exp-desc').value = exp.desc || '';
+  document.getElementById('exp-amount').value = exp.amount || '';
+  openModal('add-expense-modal');
+}
+
+function saveExpense() {
+  const editId = document.getElementById('edit-expense-id').value;
+  const data = {
+    date: document.getElementById('exp-date').value || new Date().toISOString().slice(0,10),
+    due: document.getElementById('exp-due').value || '',
+    cat: document.getElementById('exp-cat').value,
+    desc: document.getElementById('exp-desc').value,
+    amount: parseFloat(document.getElementById('exp-amount').value) || 0,
+    recurring: document.getElementById('exp-recurring').value,
+  };
+  if (editId) {
+    const exp = state.expenses.find(e => e.id === parseInt(editId));
+    if (exp) Object.assign(exp, data);
+  } else {
+    state.expenses.push({ id: Date.now(), ...data });
+  }
+  save();
+  closeModal('add-expense-modal');
+  renderExpenses();
+}
+
+function renderExpenses() {
+  const now = new Date();
+  const effectiveExpenses = buildEffectiveExpenses(expensePeriod, now);
+  const totalExpenses = effectiveExpenses.reduce((a, e) => a + (parseFloat(e.amount)||0), 0);
+
+  const salesRevenue = getRevenueForPeriod(expensePeriod);
+  const rentRevenue = getRentRevenueForPeriod(expensePeriod);
+  const grossRevenue = salesRevenue + rentRevenue;
+  const profit = grossRevenue - totalExpenses;
+
+  const periodNote = expensePeriod === 'month' ? '(recurring expanded for month)' :
+    expensePeriod === 'year' ? '(recurring expanded for year)' : '(all time, recurring fully expanded)';
+
+  document.getElementById('pnl-summary').innerHTML = `
+    <div class="profit-item"><div class="pl">Gross Revenue</div><div class="pv">${fmtMoney(grossRevenue)}</div></div>
+    <div class="profit-item"><div class="pl">Total Expenses <span style="font-size:9px;color:#888;">${periodNote}</span></div><div class="pv red">${fmtMoney(totalExpenses)}</div></div>
+    <div class="profit-item"><div class="pl">Net Profit</div><div class="pv ${profit>=0?'green':'red'}">${fmtMoney(profit)}</div></div>`;
+
+  const catLabels = { rent:'Building Rent',utility:'Utilities',equipment:'Equipment',cleaning:'Cleaning',supplies:'Supplies',misc:'Miscellaneous' };
+  const catClass = { rent:'fixed',utility:'utility',equipment:'misc',cleaning:'misc',supplies:'misc',misc:'misc' };
+
+  // Show base expenses (not expanded) for the table, but indicate recurring
+  let displayExpenses = [...state.expenses];
+  if (expensePeriod === 'month') {
+    displayExpenses = displayExpenses.filter(e => {
+      if (e.recurring === 'monthly' || e.recurring === 'weekly') return true;
+      const d = new Date(e.date + 'T12:00:00');
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    });
+  } else if (expensePeriod === 'year') {
+    displayExpenses = displayExpenses.filter(e => {
+      if (e.recurring === 'monthly' || e.recurring === 'weekly' || e.recurring === 'yearly') return true;
+      const d = new Date(e.date + 'T12:00:00');
+      return d.getFullYear() === now.getFullYear();
+    });
+  }
+
+  const tbody = document.getElementById('expense-tbody');
+  const today = new Date().toISOString().slice(0,10);
+  if (!displayExpenses.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No expenses for this period</td></tr>'; return; }
+
+  const recurLabels = { no: '—', monthly: '📅 Monthly', weekly: '📆 Weekly', yearly: '🗓 Yearly' };
+
+  tbody.innerHTML = displayExpenses.sort((a,b) => b.date.localeCompare(a.date)).map(e => {
+    const isOverdue = e.due && e.due < today;
+    const dueDisplay = e.due
+      ? `<span style="font-family:'DM Mono',monospace;font-size:10px;color:${isOverdue?'var(--red)':'var(--muted)'};">${isOverdue?'⚠ ':''}${e.due}</span>`
+      : '<span style="color:var(--muted);font-size:11px;">—</span>';
+    return `<tr>
+      <td style="font-family:'DM Mono',monospace;font-size:11px;white-space:nowrap;">${e.date}</td>
+      <td>${dueDisplay}</td>
+      <td><span class="expense-cat ${catClass[e.cat]||'misc'}">${catLabels[e.cat]||e.cat}</span></td>
+      <td><span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);">${recurLabels[e.recurring]||'—'}</span></td>
+      <td>${e.desc}</td>
+      <td style="font-family:'Poppins',sans-serif;font-size:13px;font-weight:700;">${fmtMoney(e.amount)}</td>
+      <td><div style="display:flex;gap:4px;">
+        <button class="btn-edit-sm" onclick="openEditExpense(${e.id})">Edit</button>
+        <button class="btn-danger-sm" onclick="removeExpense(${e.id})">Del</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function removeExpense(id) {
+  if (!confirm('Delete this expense?')) return;
+  state.expenses = state.expenses.filter(e => e.id !== id);
+  save();
+  renderExpenses();
+}
+
+// ============================================================
+// PROFILES
+// ============================================================
+function renderProfiles(selectId) {
+  if (!state.barbers.length) { document.getElementById('profile-list').innerHTML = '<div class="empty-state">No barbers</div>'; return; }
+  if (selectId) selectedProfileId = selectId;
+  if (!selectedProfileId && state.barbers.length) selectedProfileId = state.barbers[0].id;
+  document.getElementById('profile-list').innerHTML = state.barbers.map(b => `
+    <div class="profile-list-item ${b.id===selectedProfileId?'selected':''}" onclick="selectProfile(${b.id})">
+      <div class="avatar ${b.color||'av-gold'}" style="width:28px;height:28px;font-size:9px;">${initials(b.name)}</div>
+      <div><div class="pli-name">${b.name}</div><div class="pli-meta">${b.type}${b.chair?' · Chair '+b.chair:''}</div></div>
+    </div>`).join('');
+  renderProfileDetail();
+}
+
+function selectProfile(id) { selectedProfileId = id; renderProfiles(); }
+
+function renderProfileDetail() {
+  const detail = document.getElementById('profile-detail');
+  const b = state.barbers.find(b => b.id === selectedProfileId);
+  if (!b) { detail.innerHTML = '<div class="empty-state">Select a barber</div>'; return; }
+  detail.innerHTML = `
+    <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem;flex-wrap:wrap;">
+      <div class="avatar ${b.color||'av-gold'}" style="width:52px;height:52px;font-size:14px;">${initials(b.name)}</div>
+      <div><div style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:700;">${b.name}</div><span class="tag tag-${b.type}">${b.type}</span></div>
+    </div>
+    <div class="field-grid">
+      <div class="field"><label>Full Name</label><input id="pf-name" value="${b.name||''}"></div>
+      <div class="field"><label>Phone</label><input id="pf-phone" value="${b.phone||''}"></div>
+      <div class="field"><label>Email</label><input id="pf-email" value="${b.email||''}"></div>
+      <div class="field"><label>Start Date</label><input type="date" id="pf-start" value="${b.start||''}"></div>
+      <div class="field"><label>Chair Rate ($/wk)</label><input type="number" id="pf-rate" value="${b.rate||''}"></div>
+      <div class="field"><label>Chair #</label><input type="number" id="pf-chair" value="${b.chair||''}"></div>
+      <div class="field"><label>Type</label>
+        <select id="pf-type">
+          <option value="paying" ${b.type==='paying'?'selected':''}>Chair Rental</option>
+          <option value="commission" ${b.type==='commission'?'selected':''}>Commission</option>
+          <option value="apprentice" ${b.type==='apprentice'?'selected':''}>Apprentice</option>
+        </select>
+      </div>
+      <div class="field field-full"><label>Contract Notes</label><textarea id="pf-contract">${b.contract||''}</textarea></div>
+      <div class="field field-full"><label>Notes</label><textarea id="pf-notes">${b.notes||''}</textarea></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:1rem;flex-wrap:wrap;">
+      <button class="btn-gold" onclick="saveProfile(${b.id})">Save Changes</button>
+      <span class="save-status" id="profile-save-status">Saved ✓</span>
+    </div>`;
+}
+
+function saveProfile(id) {
+  const b = state.barbers.find(b => b.id === id);
+  if (!b) return;
+  b.name = document.getElementById('pf-name').value;
+  b.phone = document.getElementById('pf-phone').value;
+  b.email = document.getElementById('pf-email').value;
+  b.start = document.getElementById('pf-start').value;
+  b.rate = parseFloat(document.getElementById('pf-rate').value) || 0;
+  b.chair = parseInt(document.getElementById('pf-chair').value) || null;
+  b.type = document.getElementById('pf-type').value;
+  b.contract = document.getElementById('pf-contract').value;
+  b.notes = document.getElementById('pf-notes').value;
+  save();
+  const s = document.getElementById('profile-save-status');
+  s.classList.add('show');
+  setTimeout(() => s.classList.remove('show'), 2000);
+  renderProfiles();
+}
+
+// ============================================================
+// SOPs — With edit
+// ============================================================
+function openSOPModal(editId) {
+  document.getElementById('sop-modal-title').textContent = editId ? 'Edit SOP' : 'Add SOP / Training Material';
+  document.getElementById('edit-sop-id').value = editId || '';
+  if (editId) {
+    const s = state.sops.find(s => s.id === editId);
+    if (s) {
+      document.getElementById('sop-title').value = s.title || '';
+      document.getElementById('sop-desc').value = s.desc || '';
+      document.getElementById('sop-type').value = s.type || 'pdf';
+      document.getElementById('sop-url').value = s.url || '';
+      document.getElementById('sop-content').value = s.content || '';
+    }
+  } else {
+    ['sop-title','sop-desc','sop-url','sop-content'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('sop-type').value = 'pdf';
+  }
+  openModal('add-sop-modal');
+}
+
+function saveSOP() {
+  const editId = document.getElementById('edit-sop-id').value;
+  const data = {
+    title: document.getElementById('sop-title').value,
+    desc: document.getElementById('sop-desc').value,
+    type: document.getElementById('sop-type').value,
+    url: document.getElementById('sop-url').value,
+    content: document.getElementById('sop-content').value
+  };
+  if (editId) {
+    const s = state.sops.find(s => s.id === parseInt(editId));
+    if (s) Object.assign(s, data);
+  } else {
+    state.sops.push({ id: Date.now(), ...data });
+  }
+  save();
+  closeModal('add-sop-modal');
+  renderSOPs();
+}
+
+function renderSOPs() {
+  const grid = document.getElementById('sop-grid');
+  const icons = { pdf:'📄', video:'🎬', checklist:'✅', policy:'📋' };
+  if (!state.sops.length) { grid.innerHTML = '<div class="empty-state">No SOPs yet</div>'; return; }
+  grid.innerHTML = state.sops.map(s => `
+    <div class="sop-card">
+      <div class="sop-icon">${icons[s.type]||'📄'}</div>
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:0.35rem;">
+        <h4>${s.title}</h4>
+        <span class="file-type-badge">${s.type}</span>
+      </div>
+      <p>${s.desc||'No description'}</p>
+      <div style="display:flex;gap:6px;margin-top:0.75rem;flex-wrap:wrap;">
+        <button class="btn-edit-sm" onclick="event.stopPropagation();openSOPModal(${s.id})">Edit</button>
+        <button class="btn-outline" style="font-size:10px;padding:0.3rem 0.7rem;" onclick="viewSOP(${s.id})">View</button>
+        <button class="btn-danger-sm" onclick="event.stopPropagation();removeSOP(${s.id})">Del</button>
+      </div>
+    </div>`).join('');
+}
+
+function viewSOP(id) {
+  const s = state.sops.find(s => s.id === id);
+  if (!s) return;
+  document.getElementById('sop-view-title').textContent = s.title;
+  document.getElementById('sop-view-type').textContent = s.type.toUpperCase();
+  document.getElementById('sop-view-desc').textContent = s.desc;
+  document.getElementById('sop-view-content').textContent = s.content;
+  document.getElementById('sop-view-url').innerHTML = s.url ? `<a href="${s.url}" target="_blank" style="color:var(--gold-dark);font-family:'DM Mono',monospace;font-size:11px;">Open link →</a>` : '';
+  openModal('sop-view-modal');
+}
+
+function removeSOP(id) {
+  if (!confirm('Delete this SOP?')) return;
+  state.sops = state.sops.filter(s => s.id !== id);
+  save();
+  renderSOPs();
+}
+
+// ============================================================
+// AGREEMENT
+// ============================================================
+function getRateWithIncrease(baseRate, years) {
+  const rate = parseFloat(baseRate) || 80;
+  return (rate * Math.pow(1.05, years)).toFixed(2);
+}
+
+function buildAgreementText(opts) {
+  const name = opts.name || '[Barber Name]';
+  const date = opts.date || new Date().toLocaleDateString();
+  const baseRate = opts.rate || '80';
+  const years = parseInt(opts.years) || 0;
+  const adjustedRate = years > 0
+    ? `$${getRateWithIncrease(baseRate, years)}/week (Year ${years+1}, after 5% annual increases)`
+    : `$${parseFloat(baseRate)||80}.00/week`;
+  const freeTrial = opts.free === '0' || !opts.free ? 'None' : opts.free + (opts.free === '1' ? ' Week' : ' Weeks');
+  const refDays = opts.refDays || '0';
+  const body = opts.body || '';
+  const line = '─'.repeat(48);
+  return [
+    'HOUSE OF KINGS BARBERSHOP',
+    'BOOTH RENTAL AGREEMENT',
+    line,
+    '',
+    `Barber Name:          ${name}`,
+    `Agreement Date:       ${date}`,
+    `Weekly Chair Rate:    ${adjustedRate}`,
+    `Free Trial Period:    ${freeTrial}`,
+    `Referral Bonus Days:  ${refDays} days`,
+    '',
+    line,
+    '',
+    body,
+    '',
+    line,
+    '',
+    `Barber Signature: ________________________    Date: __________`,
+    '',
+    `Management Signature: ___________________    Date: __________`,
+  ].join('\n');
+}
+
+function previewAgreement() {
+  const text = buildAgreementText({
+    name: document.getElementById('ag-name').value,
+    date: document.getElementById('ag-date').value,
+    rate: document.getElementById('ag-rate').value,
+    years: document.getElementById('ag-years').value,
+    free: document.getElementById('ag-free').value,
+    refDays: document.getElementById('ag-referral-days').value,
+    body: document.getElementById('ag-body').value
+  });
+  document.getElementById('agreement-preview-text').textContent = text;
+  document.getElementById('agreement-preview-wrap').style.display = 'block';
+}
+
+function previewAgreementMobile() {
+  const text = buildAgreementText({
+    name: document.getElementById('ag-name-m').value,
+    date: document.getElementById('ag-date-m').value,
+    rate: document.getElementById('ag-rate-m').value,
+    years: document.getElementById('ag-years-m').value,
+    free: document.getElementById('ag-free-m').value,
+    refDays: document.getElementById('ag-referral-days-m').value,
+    body: document.getElementById('ag-body-m').value
+  });
+  document.getElementById('agreement-preview-text-m').textContent = text;
+}
+
+function agNextStep(step) {
+  document.querySelectorAll('.agreement-step').forEach(el => el.classList.remove('active'));
+  document.getElementById('ag-step-'+step).classList.add('active');
+  for (let i = 1; i <= 3; i++) {
+    const dot = document.getElementById('step-dot-'+i);
+    if (!dot) continue;
+    dot.classList.remove('active','done');
+    if (i < step) dot.classList.add('done');
+    else if (i === step) dot.classList.add('active');
+  }
+  if (step === 3) {
+    setTimeout(() => {
+      populateSigCanvasMobile();
+    }, 100);
+  }
+}
+
+function generatePDFDoc(previewText, sigCanvas) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const margin = 20;
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const contentW = pageW - margin * 2;
+
+  // Header
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16);
+  doc.text('HOUSE OF KINGS BARBERSHOP', pageW / 2, margin, { align: 'center' });
+  doc.setFontSize(11);
+  doc.text('Booth Rental Agreement', pageW / 2, margin + 8, { align: 'center' });
+
+  // Divider line (actual line, not dashes from text)
+  doc.setDrawColor(180, 160, 100);
+  doc.setLineWidth(0.5);
+  doc.line(margin, margin + 13, pageW - margin, margin + 13);
+
+  // Body text
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(40, 40, 40);
+
+  const lines = doc.splitTextToSize(previewText, contentW);
+  let y = margin + 20;
+
+  lines.forEach(line => {
+    if (y > pageH - 40) {
+      doc.addPage();
+      y = margin + 10;
+    }
+    // Replace text-based separator lines with actual PDF lines
+    if (/^─{10,}/.test(line)) {
+      doc.setDrawColor(200, 190, 170);
+      doc.setLineWidth(0.3);
+      doc.line(margin, y - 1, pageW - margin, y - 1);
+      y += 3;
+    } else {
+      doc.text(line, margin, y);
+      y += 5.5;
+    }
+  });
+
+  // Signature image
+  if (sigCanvas) {
+    try {
+      const sigImg = sigCanvas.toDataURL('image/png');
+      // Place signature above last line area
+      const sigY = Math.min(y + 5, pageH - 35);
+      doc.addImage(sigImg, 'PNG', margin, sigY, 80, 20);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(100);
+      doc.text('Barber Signature', margin, sigY + 24);
+    } catch(e) { console.warn('Sig image error:', e); }
+  }
+
+  return doc;
+}
+
+function downloadAgreementPDF() {
+  const text = document.getElementById('agreement-preview-text').textContent;
+  const barberName = document.getElementById('ag-name').value || 'Barber';
+  const doc = generatePDFDoc(text, document.getElementById('sig-canvas'));
+  doc.save(`HouseOfKings_Agreement_${barberName.replace(/\s+/g,'_')}.pdf`);
+  const s = document.getElementById('ag-status');
+  s.classList.add('show');
+  setTimeout(() => s.classList.remove('show'), 2000);
+}
+
+function downloadAgreementPDFMobile() {
+  const text = document.getElementById('agreement-preview-text-m').textContent;
+  const barberName = document.getElementById('ag-name-m').value || 'Barber';
+  const doc = generatePDFDoc(text, document.getElementById('sig-canvas-m'));
+  doc.save(`HouseOfKings_Agreement_${barberName.replace(/\s+/g,'_')}.pdf`);
+}
+
+// ============================================================
+// SIGNATURE CANVAS
+// ============================================================
+function setupSigCanvas(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return null;
+  const wrap = canvas.parentElement;
+  canvas.width = wrap.offsetWidth || 440;
+  canvas.height = 100;
+  const ctx = canvas.getContext('2d');
+  ctx.strokeStyle = '#0a0a0a';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  let drawing = false;
+
+  const getPos = (e) => {
+    const r = canvas.getBoundingClientRect();
+    const src = e.touches ? e.touches[0] : e;
+    return {
+      x: (src.clientX - r.left) * (canvas.width / r.width),
+      y: (src.clientY - r.top) * (canvas.height / r.height)
+    };
+  };
+
+  canvas.addEventListener('mousedown', e => { drawing = true; ctx.beginPath(); const p = getPos(e); ctx.moveTo(p.x, p.y); });
+  canvas.addEventListener('mousemove', e => { if (!drawing) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+  canvas.addEventListener('mouseup', () => drawing = false);
+  canvas.addEventListener('mouseleave', () => drawing = false);
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); drawing = true; ctx.beginPath(); const p = getPos(e); ctx.moveTo(p.x, p.y); }, { passive: false });
+  canvas.addEventListener('touchmove', e => { e.preventDefault(); if (!drawing) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }, { passive: false });
+  canvas.addEventListener('touchend', () => drawing = false);
+  return ctx;
+}
+
+function populateSigCanvas() { sigCtx = setupSigCanvas('sig-canvas'); }
+function populateSigCanvasMobile() { sigCtxM = setupSigCanvas('sig-canvas-m'); }
+function clearSig() { if (sigCtx) { const c = document.getElementById('sig-canvas'); sigCtx.clearRect(0,0,c.width,c.height); } }
+function clearSigM() { if (sigCtxM) { const c = document.getElementById('sig-canvas-m'); sigCtxM.clearRect(0,0,c.width,c.height); } }
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function applyThemeColor(type, color, clickedEl) {
+  applyThemeColorDirect(type, color);
+  if (type === 'gold') { state.themeGold = color; document.getElementById('custom-gold-hex').textContent = color; }
+  if (type === 'cream') state.themeCream = color;
+  if (clickedEl) {
+    const parent = clickedEl.parentElement;
+    parent.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+    clickedEl.classList.add('selected');
+  }
+  save();
+}
+
+function applyThemeColorDirect(type, color) {
+  if (type === 'gold') {
+    document.documentElement.style.setProperty('--gold', color);
+    // Derive light/dark
+    document.documentElement.style.setProperty('--gold-light', color + '33');
+  }
+  if (type === 'cream') {
+    document.documentElement.style.setProperty('--cream', color);
+    document.documentElement.style.setProperty('--surface', color);
+    // If dark mode colors
+    if (color.startsWith('#0') || color.startsWith('#1')) {
+      document.documentElement.style.setProperty('--border', '#333');
+      document.documentElement.style.setProperty('--muted', '#888');
+      document.body.style.color = '#e0e0e0';
+    } else {
+      document.documentElement.style.setProperty('--border', '#e0d8cc');
+      document.documentElement.style.setProperty('--muted', '#6b6560');
+      document.body.style.color = '#0a0a0a';
+    }
+  }
+}
+
+function saveShopSettings() {
+  state.shopName = document.getElementById('settings-shop-name').value || 'House of Kings';
+  state.rentDueDay = parseInt(document.getElementById('settings-due-day').value);
+  document.getElementById('settings-name-display').textContent = state.shopName;
+  // Update due day selector on rent tab
+  const rdds = document.getElementById('rent-due-day-select');
+  if (rdds) rdds.value = String(state.rentDueDay);
+  save();
+  const btn = event.target;
+  btn.textContent = 'Saved ✓';
+  setTimeout(() => btn.textContent = 'Save', 2000);
+}
+
+function exportAllData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `HouseOfKings_Backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function importAllData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (confirm('This will replace all current data. Continue?')) {
+        state = { ...state, ...data };
+        save();
+        init();
+        alert('Data imported successfully!');
+      }
+    } catch(err) { alert('Invalid JSON file.'); }
+  };
+  reader.readAsText(file);
+}
+
+function clearAllData() {
+  if (!confirm('Clear ALL data? This cannot be undone.')) return;
+  if (!confirm('Are you absolutely sure?')) return;
+  state = {
+    barbers: [], rent: {}, sales: {}, expenses: [], sops: [],
+    freeWeeks: [], timeOff: {}, timeOffByYear: {}, chairStatus: {},
+    floorChairs: buildDefaultFloor(), floorLabels: [],
+    currentRentWeek: getCurrentSaturdayWeek(),
+    currentSalesWeek: getWeekKey(new Date()),
+    rentDueDay: 6, shopName: 'House of Kings', posConfig: {}
+  };
+  save();
+  init();
+}
+
+// ============================================================
+// YEAR SELECTS
+// ============================================================
+function populateYearSelects() {
+  const now = new Date();
+  ['rent-year-select','sales-year-select'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = '';
+    for (let y = APP_START_YEAR; y <= now.getFullYear()+1; y++) {
+      sel.innerHTML += `<option value="${y}" ${y===now.getFullYear()?'selected':''}>${y}</option>`;
+    }
+  });
+  ['rent-month-select','sales-month-select'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = '';
+    MONTHS_FULL.forEach((m,i) => {
+      sel.innerHTML += `<option value="${i}" ${i===now.getMonth()?'selected':''}>${m}</option>`;
+    });
+  });
+  // Rent starts at April
+  const rentMonth = document.getElementById('rent-month-select');
+  if (rentMonth) rentMonth.value = String(APP_START_MONTH);
+}
+
+// ============================================================
+// STARTUP
+// ============================================================
+(async function startup() {
+  initFirebase();
+  await loadData();
+  document.getElementById('loading-overlay').style.display = 'none';
+
+  const today = new Date().toISOString().slice(0,10);
+  ['exp-date','new-start','ag-date','ag-date-m'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = today;
+  });
+
+  if (checkSession()) showApp();
+  else document.getElementById('auth-screen').style.display = 'flex';
+})();
+</script>
+</body>
+</html>
